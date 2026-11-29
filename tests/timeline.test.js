@@ -21,11 +21,18 @@ test('quem recebe o evento antes espera o horário; relógio errado não trava o
   assert.equal(Timeline.waitFor(999_000, 0), 30_000);
 });
 
-test('quem está atrasado anima mais rápido até alcançar os outros', () => {
+test('só quem está atrasado de verdade anima mais rápido', () => {
   assert.equal(Timeline.speedFor(10_000, 0, 10_200), 1);
-  assert.equal(Timeline.speedFor(10_000, 0, 11_500), 1.6);
+  assert.equal(Timeline.speedFor(10_000, 0, 11_500), 1, 'internet um pouco lenta não acelera');
+  assert.equal(Timeline.speedFor(10_000, 0, 12_500), 1.25);
+  assert.equal(Timeline.speedFor(10_000, 0, 15_000), 1.8);
   assert.equal(Timeline.speedFor(10_000, 0, 20_000), 3);
-  assert.equal(Timeline.speedFor(null, 30, 0), 3);
+  assert.equal(Timeline.speedFor(null, 30, 0), 3, 'sem horário, a fila é a única pista');
+});
+
+test('um lote grande (jogadas das CPUs) toca no ritmo normal', () => {
+  // Uma jogada com três CPUs pode gerar mais de 100 eventos de uma vez, todos com horário.
+  for (const backlog of [15, 26, 105]) assert.equal(Timeline.speedFor(10_000, backlog, 10_000), 1);
 });
 
 test('toda animação do controlador tem duração marcada na linha do tempo', () => {

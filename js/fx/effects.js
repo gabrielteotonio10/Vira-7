@@ -17,8 +17,11 @@
     reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   };
 
-  /** Converte uma duração "base" na duração real (velocidade e movimento reduzido). */
-  const dur = (ms) => (state.reduced ? Math.min(ms, 60) : ms / state.speed);
+  /**
+   * Converte uma duração "base" na duração real. "Menos movimento" troca voos e tremidas por
+   * esmaecimentos, mas não encurta nada: o ritmo é o mesmo para todos (e dá tempo de ler).
+   */
+  const dur = (ms) => ms / state.speed;
   const wait = (ms) => F7.utils.wait(dur(ms));
 
   /**
@@ -63,6 +66,7 @@
     el.style.setProperty('--w', `${to.width}px`);
     if (flip) el.classList.remove('is-face-down');
     host.appendChild(el);
+    if (state.reduced) return appear(el, to, dur(duration));
 
     const scaleFrom = from.width / to.width;
     const dx = to.left - from.left;
@@ -90,27 +94,32 @@
       { duration: time, fill: 'forwards' },
     );
 
-    // A sombra cresce enquanto a carta sobe e encolhe ao pousar.
-    el.animate(
-      [
-        { filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.25))' },
-        { filter: 'drop-shadow(0 22px 14px rgba(0,0,0,0.32))', offset: 0.5 },
-        { filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.25))' },
-      ],
-      { duration: time, fill: 'forwards' },
-    );
+    // A sombra cresce enquanto a carta sobe e encolhe ao pousar. Não vale para a carta que vira:
+    // no Safari, um `filter` no ancestral achata o 3D e a virada some.
+    if (!flip) {
+      el.animate(
+        [
+          { filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.25))' },
+          { filter: 'drop-shadow(0 22px 14px rgba(0,0,0,0.32))', offset: 0.5 },
+          { filter: 'drop-shadow(0 3px 3px rgba(0,0,0,0.25))' },
+        ],
+        { duration: time, fill: 'forwards' },
+      );
+    }
 
     if (flip) {
       const inner = el.querySelector('.card__inner');
       inner.style.transition = 'none';
       // Vira no ar: fica de costas na saída, gira durante o arco e chega de frente.
+      // Todos os quadros com as mesmas funções, na mesma ordem: assim o WebKit gira em vez de "amassar".
+      const turn = (angle, stretch = 1) => `rotateY(${angle}deg) scaleX(${stretch})`;
       inner.animate(
         [
-          { transform: 'rotateY(180deg)' },
-          { transform: 'rotateY(180deg)', offset: 0.14 },
-          { transform: 'rotateY(90deg) scaleX(1.06)', offset: 0.4 },
-          { transform: 'rotateY(0deg)', offset: 0.68 },
-          { transform: 'rotateY(0deg)' },
+          { transform: turn(180) },
+          { transform: turn(180), offset: 0.14 },
+          { transform: turn(90, 1.06), offset: 0.4 },
+          { transform: turn(0), offset: 0.68 },
+          { transform: turn(0) },
         ],
         { duration: time, easing: 'ease-in-out', fill: 'forwards' },
       );
@@ -137,6 +146,13 @@
     });
   }
 
+  /** Menos movimento: a carta surge já no destino, no mesmo tempo que levaria voando. */
+  function appear(el, to, time) {
+    const transform = `translate(${to.left}px, ${to.top}px)`;
+    el.animate([{ transform, opacity: 0 }, { transform, opacity: 1 }], { duration: time * 0.6, fill: 'forwards' });
+    return F7.utils.wait(time).then(() => el.remove());
+  }
+
   /** Anel que se abre onde a carta pousou. */
   function landRing(x, y, size) {
     const ring = document.createElement('i');
@@ -152,6 +168,7 @@
    */
   function flyValue({ text, from, to, color = '#3ee08f', duration = 700 }) {
     if (!from || !to) return Promise.resolve();
+    if (state.reduced) return wait(duration);
     const a = center(from.getBoundingClientRect());
     const b = center(to.getBoundingClientRect());
     const el = document.createElement('span');
@@ -197,11 +214,15 @@
 
     const time = dur(duration);
     const base = `translate(${rect.left}px, ${rect.top}px)`;
+    if (state.reduced) {
+      cardEl.animate([{ transform: base, opacity: 1 }, { transform: base, opacity: 0 }], { duration: time, fill: 'forwards' });
+      return F7.utils.wait(time).then(() => cardEl.remove());
+    }
     const spin = Math.random() < 0.5 ? -24 : 24;
 
     const anim = cardEl.animate(
       [
-        { transform: `${base} scale(1) rotate(0deg)`, opacity: 1 },
+        { transform: `${base} translateY(0px) scale(1) rotate(0deg)`, opacity: 1 },
         { transform: `${base} translateY(-14px) scale(1.12) rotate(${spin / 2}deg)`, opacity: 1, offset: 0.35 },
         { transform: `${base} translateY(-30px) scale(0.1) rotate(${spin}deg)`, opacity: 0 },
       ],
@@ -501,6 +522,11 @@
     if (from === to || time < 30) {
       el.textContent = String(to);
       return Promise.resolve();
+    }
+    // Menos movimento: o número muda de uma vez, mas a mesa não anda mais depressa.
+    if (state.reduced) {
+      el.textContent = String(to);
+      return F7.utils.wait(time);
     }
     return new Promise((resolve) => {
       const start = performance.now();

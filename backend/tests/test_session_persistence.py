@@ -142,7 +142,7 @@ def test_prazo_do_turno_considera_o_tempo_das_animacoes():
     assert stamps == sorted(stamps)
     # Um lote novo nunca começa antes de o anterior terminar de aparecer.
     more = [{"type": "cardDrawn", "payload": {}}]
-    assert timeline.schedule(more, now_ms=10_100, ready_at=ready) == ready + 1200
+    assert timeline.schedule(more, now_ms=10_100, ready_at=ready) == ready + timeline.EVENT_MS["cardDrawn"]
     assert more[0]["payload"]["at"] == ready
 
 

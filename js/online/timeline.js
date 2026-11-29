@@ -52,13 +52,22 @@
     },
 
     /**
-     * Quem está atrasado (aba em segundo plano, internet lenta, reconexão) anima mais
-     * rápido até alcançar os outros. Quem está em dia usa o ritmo normal.
+     * Quem está atrasado de verdade (aba em segundo plano, internet lenta, reconexão) anima
+     * um pouco mais rápido até alcançar os outros. Quem está em dia usa o ritmo normal.
+     *
+     * Com horário marcado, só o atraso conta: uma fila cheia é normal (jogadas de CPU e o
+     * começo de rodada chegam todos juntos, cada evento com a sua hora). Contar a fila fazia
+     * as partidas com CPU passarem aceleradas.
      */
     speedFor(localMs, backlog = 0, now = Date.now()) {
-      const late = localMs === null ? 0 : now - localMs;
-      if (late > 4000 || backlog > 25) return 3;
-      if (late > 900 || backlog > 14) return 1.6;
+      if (localMs === null) {
+        if (backlog > 25) return 3;
+        return backlog > 14 ? 1.6 : 1;
+      }
+      const late = now - localMs;
+      if (late > 8000) return 3;
+      if (late > 4000) return 1.8;
+      if (late > 1800) return 1.25;
       return 1;
     },
   };

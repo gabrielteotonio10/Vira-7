@@ -49,7 +49,7 @@
   100% { transform: scale(1); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   /* Entradas valem só logo depois de abrir a tela: listas que se atualizam sozinhas
      (amigos, sala) não ficam piscando. */
   /* ---- Telas: blocos entram em cascata ---- */
@@ -334,7 +334,7 @@
   100% { opacity: 0; transform: translate(-50%, -62%) scale(0.9); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   .seat.is-settling {
     animation: settle-ring 900ms ease-out;
   }
@@ -375,7 +375,7 @@
   40%, 80% { filter: grayscale(0.4) brightness(0.92); }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   .seat.is-shaking {
     animation: seat-shake 560ms var(--ease-in-out), bust-flash 700ms linear;
   }
@@ -398,7 +398,7 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   .seat.is-turn.is-settling {
     animation: settle-ring 900ms ease-out;
   }
@@ -474,7 +474,7 @@
   transform: scaleY(0.4);
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   .avatar--animal[data-mood='nervous'] {
     animation: jitter 700ms ease-in-out infinite;
   }
@@ -538,7 +538,7 @@
   box-shadow: 0 0 8px 2px rgba(255, 197, 48, 0.9);
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   .seat.is-almost7 {
     animation: almost-pulse 1.1s ease-in-out infinite;
   }
@@ -612,7 +612,7 @@
   border-width: max(2px, calc(var(--w) * 0.05));
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   :root:not([data-cb='on']) .card[data-value='7'] .card__front::before {
     animation: card-sheen 3.8s ease-in-out infinite;
   }
@@ -658,7 +658,7 @@
   background-size: 220px 160px;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media all { /* com .reduced-motion, base.css zera */
   :root[data-table='night'] .arena__felt {
     animation: stars-twinkle 4s ease-in-out infinite;
   }

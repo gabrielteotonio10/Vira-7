@@ -296,15 +296,4 @@
   animation: flash-out 520ms ease-out forwards;
 }
 
-/* ==========================================================================
-   Movimento reduzido (preferência do sistema)
-   ========================================================================== */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
-  }
-}
+/* O "movimento reduzido" (do aparelho ou dos Ajustes) é a classe .reduced-motion, em base.css. */

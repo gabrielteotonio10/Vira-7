@@ -5,6 +5,24 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.2.1] - 2026-11-29
+
+> Sem migration nova.
+
+### Corrigido
+
+- **Animações rápidas em partidas com CPU**: a fila cheia de eventos era confundida com atraso e a mesa passava a 1,6x ou 3x. Agora só um atraso de verdade acelera, e com mais folga.
+- **Animações reduzidas** (pela conta ou pelo aparelho) não encurtam mais o ritmo: trocam voos por esmaecimentos no mesmo tempo.
+- **Safari**: a virada da carta no ar não depende mais de comportamento que o WebKit trata diferente (sombra com `filter` sobre o 3D e quadros com transformações diferentes).
+
+### Adicionado
+
+- Em Ajustes, "Conferir neste aparelho": mostra a versão, se o navegador pede menos movimento e testa o voo de uma carta.
+
+### Alterado
+
+- Em Ajustes, "Reduzir movimento" virou **Animações: Completas ou Reduzidas**; "Completas" vale mesmo que o aparelho peça menos movimento. Quem está com elas reduzidas vê um aviso no início, com o botão para ligar.
+
 ## [2.2.0] - 2026-11-28
 
 > Sem migration nova.
