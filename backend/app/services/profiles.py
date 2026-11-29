@@ -15,6 +15,7 @@ DEFAULT_SETTINGS = {
     "sound": True,
     "animationSpeed": 1,
     "reducedMotion": False,
+    "fullMotion": False,
     "showRisk": True,
     "confirmStay": False,
     "theme": "light",
@@ -49,7 +50,7 @@ def clean_settings(raw: dict) -> dict:
     raw = raw or {}
     if isinstance(raw.get("volume"), (int, float)) and not isinstance(raw.get("volume"), bool):
         settings["volume"] = round(min(1.0, max(0.0, float(raw["volume"]))), 2)
-    for key in ("sound", "reducedMotion", "showRisk", "confirmStay", "colorblind", "vibration", "handsFree"):
+    for key in ("sound", "reducedMotion", "fullMotion", "showRisk", "confirmStay", "colorblind", "vibration", "handsFree"):
         if isinstance(raw.get(key), bool):
             settings[key] = raw[key]
     for key, options in CHOICES.items():
