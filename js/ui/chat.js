@@ -23,6 +23,30 @@
   const EMOJIS = ['😂', '😮', '🔥', '👏', '😭', '😎', '🍀', '💀'];
   const POLL_MS = 2500;
 
+  /** Quem foi silenciado neste aparelho (como em outros jogos: só afeta o que você vê). */
+  const muted = {
+    list: () => F7.storage.load('muted', []),
+    all: () => F7.storage.load('muteAll', false),
+    has(userId) {
+      return this.list().includes(userId);
+    },
+    toggle(userId) {
+      const list = this.list();
+      const on = !list.includes(userId);
+      F7.storage.save('muted', on ? [...list, userId].slice(-100) : list.filter((id) => id !== userId));
+      return on;
+    },
+    toggleAll() {
+      const on = !this.all();
+      F7.storage.save('muteAll', on);
+      return on;
+    },
+    /** Esta mensagem deve ser escondida? As suas sempre aparecem. */
+    hides(message, myId) {
+      return message.userId !== myId && (this.all() || this.has(message.userId));
+    },
+  };
+
   const textOf = (message) => (message.kind === 'say' ? PHRASES[message.key] || '' : message.key);
 
   /** Conexão com o chat de uma sala. Chame `destroy()` ao sair da tela. */
@@ -41,8 +65,10 @@
         if (stopped) return;
         after = data.seq;
         // Na primeira consulta só marca o que já existia, sem soltar emojis antigos.
-        if (!first) data.messages.forEach((message) => onMessage(message));
-        else data.messages.forEach((message) => onMessage(message, { history: true }));
+        const myId = F7.Auth.user && F7.Auth.user.id;
+        data.messages
+          .filter((message) => !muted.hides(message, myId))
+          .forEach((message) => onMessage(message, first ? { history: true } : undefined));
         first = false;
       } catch (error) {
         /* sem chat por enquanto; tenta de novo no próximo ciclo */
@@ -128,5 +154,5 @@
     return { who: message.name, text: message.kind === 'say' ? PHRASES[message.key] || '' : message.key };
   }
 
-  F7.Chat = { create, picker, floatOnTable, describe, PHRASES, EMOJIS };
+  F7.Chat = { create, picker, floatOnTable, describe, muted, PHRASES, EMOJIS };
 })(globalThis.F7 = globalThis.F7 || {});

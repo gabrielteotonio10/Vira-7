@@ -38,7 +38,8 @@
      * @param {{
      *   perspective?: number|string,        id do jogador que fica embaixo na mesa
      *   isMe?: (player: object) => boolean, quem é "você" (partidas online)
-     *   autoNextMs?: number,                fecha o placar da rodada sozinho
+     *   autoNextMs?: number|(() => number), fecha o placar da rodada sozinho
+     *   summaryAction?: string,             texto do botão do placar da rodada
      *   gameOverActions?: object[],         botões da tela de fim de jogo
      * }} [options]
      */
@@ -510,8 +511,10 @@
         ? F7.Scoring.checkVictory(teamsLeft, game.targetScore)
         : F7.Scoring.checkVictory(present.length ? present : game.players, game.targetScore);
       const allBots = game.players.every((p) => p.isBot);
+      const auto = typeof this.options.autoNextMs === 'function' ? this.options.autoNextMs() : this.options.autoNextMs;
       await F7.Modals.roundSummary(payload, game, {
-        autoNextMs: this.options.autoNextMs ?? (allBots ? 6000 : 0),
+        autoNextMs: auto ?? (allBots ? 6000 : 0),
+        nextLabel: this.options.summaryAction,
         finalRound: victory.over,
         tie: victory.tie,
       });

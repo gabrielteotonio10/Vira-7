@@ -42,6 +42,8 @@
       this.timerHandle = null;
       /** Preferência do jogador: mostrar ou não o medidor de risco. */
       this.showRisk = true;
+      /** Preferência: "Parar" só vale no segundo toque (evita parar sem querer). */
+      this.confirmStay = false;
       this.pendingMove = null;
       this.isBlocked = () => false;
       this.bindKeyboard();
@@ -187,8 +189,15 @@
       this.cancelWait();
       this.setActionsEnabled(true);
       return new Promise((resolve) => {
+        let armed = null;
+        const disarm = () => {
+          clearTimeout(armed);
+          armed = null;
+          this.el.stay.classList.remove('is-armed');
+        };
         // `silent`: a espera foi cancelada pelo jogo (não foi um toque), então não faz barulho.
         const finish = (move, silent = false) => {
+          disarm();
           this.el.hit.removeEventListener('click', onHit);
           this.el.stay.removeEventListener('click', onStay);
           this.pendingMove = null;
@@ -197,7 +206,19 @@
           resolve(move);
         };
         const onHit = () => finish('hit');
-        const onStay = () => finish('stay');
+        const onStay = () => {
+          if (this.confirmStay && !armed) {
+            this.el.stay.classList.add('is-armed');
+            this.setStatus('Toque em Parar de novo para confirmar');
+            F7.Sound.click();
+            armed = setTimeout(() => {
+              disarm();
+              this.setStatus('Sua vez!');
+            }, 3000);
+            return;
+          }
+          finish('stay');
+        };
         this.el.hit.addEventListener('click', onHit);
         this.el.stay.addEventListener('click', onStay);
         this.pendingMove = finish;
@@ -219,7 +240,7 @@
           this.pendingMove('hit');
         } else if (key === 'p' || key === 's') {
           event.preventDefault();
-          this.pendingMove('stay');
+          if (!event.repeat) this.el.stay.click(); // passa pela confirmação, se ligada
         }
       });
     }

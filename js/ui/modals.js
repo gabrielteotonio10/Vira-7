@@ -322,7 +322,7 @@
    * @param {{ targetScore: number, players: object[] }} game
    * @param {{ autoNextMs?: number, finalRound?: boolean, tie?: boolean }} options
    */
-  function roundSummary({ round, results }, game, { autoNextMs = 0, finalRound = false, tie = false } = {}) {
+  function roundSummary({ round, results }, game, { autoNextMs = 0, finalRound = false, tie = false, nextLabel } = {}) {
     const target = game.targetScore;
     const sorted = results.slice().sort((a, b) => b.total - a.total || b.roundScore - a.roundScore);
     const best = sorted[0].total;
@@ -384,7 +384,7 @@
       footNote: autoNote,
       actions: [
         {
-          label: finalRound ? 'Ver resultado' : 'Próxima rodada',
+          label: nextLabel || (finalRound ? 'Ver resultado' : 'Próxima rodada'),
           value: true,
           variant: 'primary',
           iconName: finalRound ? 'trophy' : 'play',
@@ -396,11 +396,15 @@
       let remaining = Math.ceil(autoNextMs / 1000);
       autoNote.textContent = `Continua em ${remaining}s`;
       const timer = setInterval(() => {
-        remaining -= 1;
+        remaining = Math.max(0, remaining - 1);
         autoNote.textContent = `Continua em ${remaining}s`;
-        if (remaining <= 0) modal.close(true);
       }, 1000);
-      modal.result.then(() => clearInterval(timer));
+      // Fecha no instante exato (no online, é quando a próxima rodada começa para todos).
+      const closer = setTimeout(() => modal.close(true), autoNextMs);
+      modal.result.then(() => {
+        clearInterval(timer);
+        clearTimeout(closer);
+      });
     }
 
     return modal.result;

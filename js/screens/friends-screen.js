@@ -87,8 +87,10 @@
 
     async function join(entry) {
       try {
-        const { room } = await F7.Api.post(`/rooms/${entry.room.code}/join`);
-        App.navigate(`/sala/${room.code}`);
+        const result = await F7.Screens.withRoomSwitch((leaveCurrent) =>
+          F7.Api.post(`/rooms/${entry.room.code}/join`, { leaveCurrent }),
+        );
+        if (result) App.navigate(`/sala/${result.room.code}`);
       } catch (error) {
         App.toast(error.message, { variant: 'bust' });
       }
@@ -147,10 +149,19 @@
       });
     }
 
+    let painted = null;
     function apply(next) {
       data.friends = next.friends;
       data.incoming = next.incoming;
       data.outgoing = next.outgoing;
+      repaint();
+    }
+
+    function repaint() {
+      const mine = App.state.me && App.state.me.activeRoom;
+      const key = JSON.stringify([data, mine && mine.code]);
+      if (key === painted) return;
+      painted = key;
       render();
     }
 
@@ -179,7 +190,7 @@
       addButton,
     );
 
-    const invite = h(
+    const whatsappButton = h(
       'button',
       {
         type: 'button', class: 'btn btn--whatsapp btn--block',
@@ -198,7 +209,7 @@
           { class: 'panel' },
           h('div', { class: 'section-head' }, h('h1', {}, 'Amigos')),
           form,
-          invite,
+          whatsappButton,
         ),
         incomingPanel,
         outgoingPanel,
@@ -210,7 +221,8 @@
     let stopped = false;
     async function load() {
       try {
-        const next = await F7.Api.get('/friends');
+        // A minha sala atual decide o botão de convite: confere junto, para não convidar para uma sala fechada.
+        const [next] = await Promise.all([F7.Api.get('/friends'), App.refreshMe().catch(() => null)]);
         if (!stopped) apply(next);
       } catch (error) {
         if (!stopped) App.toast(error.message, { variant: 'bust' });

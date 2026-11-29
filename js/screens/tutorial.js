@@ -218,7 +218,7 @@
       F7.Modals.closeAll();
       restore.reverse().forEach((fn) => fn());
       coach.destroy();
-      F7.FX.setSpeed(App.state.settings.animationSpeed || 1);
+      F7.FX.setSpeed(1);
       qs('#btn-restart').hidden = false;
       App.gameHandlers = null;
     };

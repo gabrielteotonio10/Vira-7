@@ -35,6 +35,19 @@
     );
   }
 
+  /** Nível e barra de experiência. */
+  function levelBar(level) {
+    if (!level) return null;
+    const percent = Math.min(100, Math.round((level.intoLevel / level.levelSize) * 100));
+    return h(
+      'div',
+      { class: 'level' },
+      h('span', { class: 'level__badge' }, `Nível ${level.level}`),
+      h('span', { class: 'level__bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': percent, 'aria-label': 'Experiência até o próximo nível' }, h('i', { style: { width: `${percent}%` } })),
+      h('small', {}, `${level.intoLevel}/${level.levelSize} XP`),
+    );
+  }
+
   function statsGrid(stats) {
     return h(
       'div',
@@ -164,7 +177,7 @@
       if (own) {
         const me = await App.refreshMe();
         const recent = await F7.Api.get('/me/matches?limit=5');
-        data = { profile: me.profile, stats: me.stats, achievements: me.achievements, recentMatches: recent.matches };
+        data = { profile: me.profile, stats: me.stats, achievements: me.achievements, level: me.level, recentMatches: recent.matches };
       } else {
         data = await F7.Api.get(`/profiles/${encodeURIComponent(username)}`);
       }
@@ -190,6 +203,7 @@
             { class: 'profile__id' },
             h('h1', {}, info.username),
             data.achievements && data.achievements.title ? h('span', { class: 'badge badge--title' }, data.achievements.title) : null,
+            levelBar(data.level),
             h('p', {}, `${F7.Avatars.info(info.avatar).name} · no jogo desde ${new Date(info.createdAt).toLocaleDateString(F7.i18n.locale, { month: 'long', year: 'numeric' })}`),
             own ? h('p', { class: 'profile__email' }, F7.Auth.user.email || '') : null,
           ),
@@ -399,5 +413,6 @@
     App.render(h('div', { class: 'profile' }, h('section', { class: 'panel' }, h('div', { class: 'section-head' }, h('h1', {}, 'Ranking')), tabs, body)));
   }
 
+  F7.levelBar = levelBar;
   F7.Screens = Object.assign(F7.Screens || {}, { profile, history, ranking });
 })(globalThis.F7 = globalThis.F7 || {});

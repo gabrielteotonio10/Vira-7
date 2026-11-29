@@ -514,6 +514,24 @@
   "Calma! Espere um instante para enviar outra.": "Easy! Wait a moment before sending another.",
   "Não foi possível concluir a operação.": "Couldn't complete the operation.",
   "sem conexão": "offline",
+  "Você ainda está em outra sala": "You're still in another room",
+  "Você ainda está em outra sala.": "You're still in another room.",
+  "Sair agora conta como derrota naquela partida.": "Leaving now counts as a loss in that game.",
+  "Você é o anfitrião: ao sair, a sala é fechada para todos.": "You're the host: leaving closes the room for everyone.",
+  "Voltar para ela": "Go back to it",
+  "Sair e continuar": "Leave and continue",
+  "Essa sala fechou ou já começou": "This room closed or already started",
+  "Indisponível": "Unavailable",
+  "Espere a animação terminar para jogar.": "Wait for the animation to finish before playing.",
+  "Nas partidas online todos veem as animações no mesmo ritmo, ao mesmo tempo. Na mesma tela, a velocidade é escolhida ao montar a mesa.": "In online games everyone sees the animations at the same pace, at the same time. For same-screen games, pick the speed when setting up the table.",
+  "Confirmar antes de parar": "Confirm before staying",
+  "O botão Parar só vale no segundo toque": "The Stay button only counts on the second tap",
+  "Toque em Parar de novo para confirmar": "Tap Stay again to confirm",
+  "Nova versão do jogo: ela entra quando a partida acabar.": "New game version: it will load when this game ends.",
+  "Ver a mesa": "View table",
+  "Experiência até o próximo nível": "Experience to next level",
+  "Silenciar mensagens": "Mute messages",
+  "Voltar a ver mensagens": "Show messages again",
   "Conquistas": "Achievements",
   "Termine uma partida online.": "Finish an online game.",
   "Primeira vitória": "First win",
@@ -712,6 +730,30 @@
   [
    "^Duplas precisam de 4, 6 ou 8 jogadores: a mesa agora tem (\\d+)\\.$",
    "Teams need 4, 6 or 8 players: the table now has $1."
+  ],
+  [
+   "^Nível (\\d+)$",
+   "Level $1"
+  ],
+  [
+   "^Silenciar (?!mensagens$)(.+)$",
+   "Mute $1"
+  ],
+  [
+   "^Ouvir (.+)$",
+   "Unmute $1"
+  ],
+  [
+   "^Mensagens de (.+) silenciadas\\.$",
+   "$1's messages muted."
+  ],
+  [
+   "^Mensagens de (.+) voltaram\\.$",
+   "$1's messages are back."
+  ],
+  [
+   "^Entre para jogar na sala ([A-Z0-9]{6})\\.$",
+   "Sign in to play in room $1."
   ],
   [
    "^Passo (\\d+) de (\\d+)$",

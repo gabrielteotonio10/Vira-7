@@ -7,8 +7,10 @@
  *   1. busca o retrato atual da partida e os eventos já ocorridos;
  *   2. recebe novos eventos (Supabase Realtime, resposta das próprias jogadas e uma
  *      consulta periódica de segurança), descarta repetidos e preenche lacunas;
- *   3. anima os eventos em ordem, um de cada vez, reaproveitando o GameController;
- *   4. quando a fila esvazia e é a vez deste jogador, libera os botões e envia a jogada.
+ *   3. anima os eventos em ordem, cada um no horário marcado pelo servidor (F7.Timeline),
+ *      para todas as telas mostrarem a mesma coisa ao mesmo tempo;
+ *   4. quando a fila esvazia e a mesa de todos já terminou (`readyAt`), libera os botões de
+ *      quem é a vez e envia a jogada.
  */
 ((F7) => {
   'use strict';
@@ -28,6 +30,8 @@
       this.currentPlayer = null;
       this.awaiting = null;
       this.deadline = null;
+      /** Instante (ms do servidor) em que as telas terminam de mostrar o último lote. */
+      this.readyAt = null;
       this.status = 'playing';
       this.turnSeconds = 0;
       /** Duplas ([{ id, seats, total }]) ou null em partida individual. */
@@ -81,6 +85,7 @@
       // Só o último evento de cada lote traz a decisão pendente e o prazo.
       this.awaiting = state.awaiting || null;
       this.deadline = state.deadline || null;
+      this.readyAt = state.readyAt || null;
       if (state.status) this.status = state.status;
       if (state.turnSeconds !== undefined) this.turnSeconds = state.turnSeconds;
     }
@@ -159,7 +164,9 @@
         gameOverNote: this.rematchNote,
         perspective: me ? me.id : 0,
         isMe: (player) => player.isMe,
-        autoNextMs: 7000,
+        // O placar da rodada fica na tela até o instante em que a próxima começa para todos.
+        autoNextMs: () => this.msUntilNextEvent(7000),
+        summaryAction: 'Ver a mesa',
         gameOverActions: [
           { label: 'Sair da sala', value: 'leave', variant: 'ghost', iconName: 'home' },
           this.spectator
@@ -169,13 +176,26 @@
       });
       document.querySelector('#spectator-bar').hidden = !this.spectator;
       document.querySelector('#game-screen').classList.toggle('is-spectating', this.spectator);
-      F7.FX.setSpeed(F7.App.state.settings.animationSpeed || 1);
+      // Ritmo único para todos: a velocidade pessoal não vale no online (quebraria a sincronia).
+      F7.FX.setSpeed(1);
 
       if (fresh && history.length) {
         this.enqueue(history);
       } else {
         this.showSnapshot(snapshot);
       }
+
+      F7.Attention.keepAwake(true);
+      // Fechar ou recarregar no meio da partida pede confirmação.
+      this.warnLeave = (event) => {
+        if (this.finished || this.spectator) return;
+        event.preventDefault();
+        event.returnValue = '';
+      };
+      window.addEventListener('beforeunload', this.warnLeave);
+      // A internet voltou: busca o que aconteceu enquanto isso.
+      this.resync = () => this.fillGap();
+      window.addEventListener('online', this.resync);
 
       // Rede de segurança: se o tempo real falhar, a consulta periódica mantém tudo em dia.
       const pollMs = F7.Realtime.live ? 4000 : 1000;
@@ -255,16 +275,39 @@
       await this.fillGap();
     }
 
+    /** Instante local marcado pelo servidor para um evento (null em partidas sem horário). */
+    eventTime(event) {
+      return F7.Timeline.local(event && event.payload ? event.payload.at : undefined, F7.Api.clockOffset);
+    }
+
+    /** Quanto falta para o próximo evento da fila (usado pelo placar da rodada). */
+    msUntilNextEvent(fallback) {
+      const at = this.eventTime(this.queue[0]);
+      return at === null ? fallback : Math.max(1500, at - Date.now());
+    }
+
+    pause(ms) {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+
     async process() {
       if (this.processing || this.destroyed || !this.queue.length) return;
       this.processing = true;
+      clearTimeout(this.readyTimer);
       // Chegou novidade: qualquer pergunta em aberto ficou desatualizada.
       this.cancelPrompt();
-      const baseSpeed = F7.App.state.settings.animationSpeed || 1;
 
       while (this.queue.length && !this.destroyed) {
-        // Muita coisa acumulada (aba em segundo plano, reconexão): acelera para alcançar.
-        F7.FX.setSpeed(this.queue.length > 14 ? baseSpeed * 3 : baseSpeed);
+        const at = this.eventTime(this.queue[0]);
+        // Todos começam este evento no mesmo instante.
+        const early = F7.Timeline.waitFor(at);
+        if (early > 15) {
+          this.hud.setActionsEnabled(false);
+          await this.pause(early);
+          if (this.destroyed) break;
+        }
+        // Atrasado (reconexão, aba em segundo plano): acelera para alcançar os outros.
+        F7.FX.setSpeed(F7.Timeline.speedFor(at, this.queue.length));
         const event = this.queue.shift();
         this.game.apply(event.state);
         if (event.type !== 'gameStart') this.hud.setDeadline(null);
@@ -289,7 +332,7 @@
         }
       }
 
-      F7.FX.setSpeed(baseSpeed);
+      F7.FX.setSpeed(1);
       this.processing = false;
       if (!this.destroyed) this.afterQueue();
     }
@@ -326,11 +369,23 @@
     afterQueue() {
       const game = this.game;
       const awaiting = game.awaiting;
+      clearTimeout(this.readyTimer);
       game.players.forEach((p) => this.table.setThinking(p, false));
       this.hud.hidePrompt();
 
       if (!awaiting || this.finished) {
         this.hud.setDeadline(null);
+        return;
+      }
+
+      // Ninguém joga enquanto a mesa de alguém ainda está mostrando o que aconteceu.
+      const wait = F7.Timeline.waitFor(F7.Timeline.local(game.readyAt === null ? undefined : game.readyAt, F7.Api.clockOffset));
+      if (wait > 40) {
+        this.hud.setActionsEnabled(false);
+        this.hud.setDeadline(null);
+        this.readyTimer = setTimeout(() => {
+          if (!this.destroyed && !this.processing && !this.queue.length) this.afterQueue();
+        }, wait);
         return;
       }
 
@@ -372,13 +427,17 @@
       F7.Attention.clear();
       this.hud.setActionsEnabled(false);
       this.hud.setStatus('Enviando jogada…');
+      // Resposta imediata ao toque: o monte "se prepara" enquanto a carta é agendada para todos.
+      if (body.type === 'hit') F7.FX.retrigger(this.table.deckEl, 'is-dealing', 520);
       try {
         const { events } = await F7.Api.post(`/games/${this.gameId}/actions`, body);
         this.enqueue(events);
       } catch (error) {
         if (this.destroyed) return;
-        const stale = ['STALE_ACTION', 'NOT_YOUR_TURN', 'WRONG_ACTION', 'CONFLICT'].includes(error.code);
+        const stale = ['STALE_ACTION', 'NOT_YOUR_TURN', 'WRONG_ACTION', 'CONFLICT', 'TOO_EARLY'].includes(error.code);
         if (!stale) F7.App.toast(error.message, { variant: 'bust' });
+        // Relógio local adiantado: espera um instante antes de perguntar de novo.
+        if (error.code === 'TOO_EARLY') await this.pause(1500);
         await this.fillGap();
         // Nada novo chegou: a jogada continua sendo minha, pergunta de novo.
         if (!this.processing && !this.queue.length) this.afterQueue();
@@ -422,6 +481,10 @@
 
     destroy() {
       this.destroyed = true;
+      clearTimeout(this.readyTimer);
+      F7.Attention.keepAwake(false);
+      window.removeEventListener('beforeunload', this.warnLeave);
+      window.removeEventListener('online', this.resync);
       this.timers.forEach(clearInterval);
       this.timers = [];
       this.stopRematchWatch();

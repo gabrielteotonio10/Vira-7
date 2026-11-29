@@ -76,7 +76,7 @@
   /** Telas de quem ainda não entrou: quem já está logado vai direto para o início. */
   const guest = (screen) => () => {
     if (!App.state.apiOnline) return App.navigate('/offline', { replace: true });
-    if (Auth.user && !Auth.isRecovery) return App.navigate('/', { replace: true });
+    if (Auth.user && !Auth.isRecovery) return App.navigate(App.afterLogin(), { replace: true });
     return screen();
   };
 
@@ -119,6 +119,8 @@
         { nav: false },
       ),
   });
+  // A página veio de uma cópia antiga? Recarrega já, antes de a pessoa começar a usar.
+  if (F7.Update.outdated(Api.config) && F7.Update.reload(Api.config.build)) return;
   if (App.state.apiOnline) {
     try {
       await Auth.init(Api.config);
@@ -134,7 +136,7 @@
     if (event === 'recovery') return App.navigate('/nova-senha');
     if (event === 'signedOut') return App.navigate('/entrar');
     // signedIn: sai das telas de conta; nas demais, só recarrega a tela atual.
-    if (['/entrar', '/cadastro', '/recuperar'].includes(App.path)) return App.navigate('/');
+    if (['/entrar', '/cadastro', '/recuperar'].includes(App.path)) return App.navigate(App.afterLogin());
     return App.resolve();
   });
 
@@ -152,7 +154,8 @@
 
   if (arrivedFromEmail) {
     if (emailError) App.toast(emailError.replace(/\+/g, ' '), { variant: 'bust' });
-    window.history.replaceState(null, '', window.location.pathname + (Auth.isRecovery ? '#/nova-senha' : '#/'));
+    const next = Auth.isRecovery ? '/nova-senha' : Auth.user ? App.afterLogin() : '/';
+    window.history.replaceState(null, '', `${window.location.pathname}#${next}`);
   }
 
   // Aviso de volta da conexão com a internet.
@@ -161,6 +164,7 @@
 
   // App instalável (PWA): service worker só em https ou localhost.
   F7.Pwa.register();
+  F7.Update.start();
 
   App.start();
 })();
