@@ -12,15 +12,20 @@
 ((F7) => {
   'use strict';
 
+  /**
+   * `light`: "Efeitos leves" dos Ajustes (sem faíscas, confetes, clarões e tremidas).
+   * As cartas voam e viram igual em qualquer aparelho e navegador: a preferência de
+   * "reduzir movimento" do sistema NÃO muda a animação do jogo (todo mundo vê a mesma coisa).
+   */
   const state = {
     speed: 1,
-    reduced: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    light: false,
   };
 
-  /**
-   * Converte uma duração "base" na duração real. "Menos movimento" troca voos e tremidas por
-   * esmaecimentos, mas não encurta nada: o ritmo é o mesmo para todos (e dá tempo de ler).
-   */
+  /** Navegador sem Web Animations (muito antigo): o jogo continua, só sem o voo. */
+  const canAnimate = typeof Element !== 'undefined' && typeof Element.prototype.animate === 'function';
+
+  /** Converte uma duração "base" na duração real (só a velocidade da mesa local muda isso). */
   const dur = (ms) => ms / state.speed;
   const wait = (ms) => F7.utils.wait(dur(ms));
 
@@ -66,7 +71,10 @@
     el.style.setProperty('--w', `${to.width}px`);
     if (flip) el.classList.remove('is-face-down');
     host.appendChild(el);
-    if (state.reduced) return appear(el, to, dur(duration));
+    if (!canAnimate) {
+      el.style.transform = `translate(${to.left}px, ${to.top}px)`;
+      return F7.utils.wait(dur(duration)).then(() => el.remove());
+    }
 
     const scaleFrom = from.width / to.width;
     const dx = to.left - from.left;
@@ -107,27 +115,11 @@
       );
     }
 
-    if (flip) {
-      const inner = el.querySelector('.card__inner');
-      inner.style.transition = 'none';
-      // Vira no ar: fica de costas na saída, gira durante o arco e chega de frente.
-      // Todos os quadros com as mesmas funções, na mesma ordem: assim o WebKit gira em vez de "amassar".
-      const turn = (angle, stretch = 1) => `rotateY(${angle}deg) scaleX(${stretch})`;
-      inner.animate(
-        [
-          { transform: turn(180) },
-          { transform: turn(180), offset: 0.14 },
-          { transform: turn(90, 1.06), offset: 0.4 },
-          { transform: turn(0), offset: 0.68 },
-          { transform: turn(0) },
-        ],
-        { duration: time, easing: 'ease-in-out', fill: 'forwards' },
-      );
-    }
+    if (flip) flipInAir(el, time);
 
     // Rastro: pequenas faíscas ficam para trás enquanto a carta voa.
     let trail = null;
-    if (!state.reduced && time > 200) {
+    if (!state.light && time > 200) {
       trail = setInterval(() => {
         const rect = el.getBoundingClientRect();
         if (rect.width) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, { colors: ['#ffffff', '#ffe45e'], count: 2, speed: 45, size: 2.6, life: 0.35, gravity: 40 });
@@ -137,20 +129,47 @@
     return settle(move, time).then(() => {
       clearInterval(trail);
       // Pouso: pequena poeira e um anel que se abre sob a carta.
-      if (!state.reduced) {
-        const { x, y } = center(to);
-        burst(x, to.top + to.height - 4, { colors: ['#ffffff', '#fff3bf'], count: 7, speed: 85, size: 3, life: 0.4, gravity: 120 });
-        landRing(x, to.top + to.height * 0.6, to.width);
-      }
+      const { x } = center(to);
+      burst(x, to.top + to.height - 4, { colors: ['#ffffff', '#fff3bf'], count: 7, speed: 85, size: 3, life: 0.4, gravity: 120 });
+      landRing(x, to.top + to.height * 0.6, to.width);
       el.remove();
     });
   }
 
-  /** Menos movimento: a carta surge já no destino, no mesmo tempo que levaria voando. */
-  function appear(el, to, time) {
-    const transform = `translate(${to.left}px, ${to.top}px)`;
-    el.animate([{ transform, opacity: 0 }, { transform, opacity: 1 }], { duration: time * 0.6, fill: 'forwards' });
-    return F7.utils.wait(time).then(() => el.remove());
+  /**
+   * Virada no ar, igual em qualquer navegador: a carta "fecha" até ficar de lado (só o verso
+   * aparece), troca de face exatamente nesse instante e "abre" já de frente. É só 2D (escala
+   * e opacidade): nada de `backface-visibility`/`preserve-3d`, que o WebKit desenha diferente.
+   * Com cartas do tamanho das da mesa, fica igual a um giro em 3D.
+   */
+  const FLIP_EDGE = 0.4;
+  function flipInAir(el, time) {
+    const inner = el.querySelector('.card__inner');
+    const front = el.querySelector('.card__front');
+    const back = el.querySelector('.card__back');
+    if (!inner || !front || !back) return;
+    const edge = FLIP_EDGE;
+    const after = edge + 0.002;
+    const squeeze = (x, y = 1) => `scale(${x}, ${y})`;
+    inner.animate(
+      [
+        { transform: squeeze(1), offset: 0 },
+        { transform: squeeze(1), offset: 0.14, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)' },
+        { transform: squeeze(0.02, 1.06), offset: edge },
+        { transform: squeeze(0.02, 1.06), offset: after, easing: 'cubic-bezier(0.1, 0.4, 0.5, 1)' },
+        { transform: squeeze(1), offset: 0.68 },
+        { transform: squeeze(1), offset: 1 },
+      ],
+      { duration: time, fill: 'forwards' },
+    );
+    const swap = (from, to) => [
+      { opacity: from, offset: 0 },
+      { opacity: from, offset: edge },
+      { opacity: to, offset: after },
+      { opacity: to, offset: 1 },
+    ];
+    back.animate(swap(1, 0), { duration: time, fill: 'forwards' });
+    front.animate(swap(0, 1), { duration: time, fill: 'forwards' });
   }
 
   /** Anel que se abre onde a carta pousou. */
@@ -168,7 +187,7 @@
    */
   function flyValue({ text, from, to, color = '#3ee08f', duration = 700 }) {
     if (!from || !to) return Promise.resolve();
-    if (state.reduced) return wait(duration);
+    if (!canAnimate) return wait(duration);
     const a = center(from.getBoundingClientRect());
     const b = center(to.getBoundingClientRect());
     const el = document.createElement('span');
@@ -190,7 +209,7 @@
       { duration: time, easing: 'cubic-bezier(0.3, 0.1, 0.3, 1)', fill: 'forwards' },
     );
     let trail = null;
-    if (!state.reduced) {
+    if (!state.light) {
       trail = setInterval(() => {
         const rect = el.getBoundingClientRect();
         if (rect.width) burst(rect.left + rect.width / 2, rect.top + rect.height / 2, { colors: [color, '#ffffff'], count: 2, speed: 50, size: 3, life: 0.4, gravity: 30 });
@@ -214,10 +233,7 @@
 
     const time = dur(duration);
     const base = `translate(${rect.left}px, ${rect.top}px)`;
-    if (state.reduced) {
-      cardEl.animate([{ transform: base, opacity: 1 }, { transform: base, opacity: 0 }], { duration: time, fill: 'forwards' });
-      return F7.utils.wait(time).then(() => cardEl.remove());
-    }
+    if (!canAnimate) return F7.utils.wait(time).then(() => cardEl.remove());
     const spin = Math.random() < 0.5 ? -24 : 24;
 
     const anim = cardEl.animate(
@@ -265,7 +281,7 @@
   }
 
   function spawn(particle) {
-    if (state.reduced) return;
+    if (state.light) return;
     ensureCanvas();
     particles.push({
       rotation: Math.random() * Math.PI * 2,
@@ -496,7 +512,7 @@
   }
 
   function flash(color) {
-    if (state.reduced) return;
+    if (state.light) return;
     const node = document.createElement('div');
     node.className = 'screen-flash';
     if (color) node.style.setProperty('--flash-color', color);
@@ -513,7 +529,7 @@
     setTimeout(() => el.classList.remove(className), dur(duration));
   }
 
-  const shake = (el) => retrigger(el, 'is-shaking', 600);
+  const shake = (el) => (state.light ? undefined : retrigger(el, 'is-shaking', 600));
 
   /** Anima um número de `from` até `to`. */
   function countUp(el, from, to, duration = 600) {
@@ -522,11 +538,6 @@
     if (from === to || time < 30) {
       el.textContent = String(to);
       return Promise.resolve();
-    }
-    // Menos movimento: o número muda de uma vez, mas a mesa não anda mais depressa.
-    if (state.reduced) {
-      el.textContent = String(to);
-      return F7.utils.wait(time);
     }
     return new Promise((resolve) => {
       const start = performance.now();

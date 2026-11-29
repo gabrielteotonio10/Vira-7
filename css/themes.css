@@ -5,26 +5,65 @@
      data-back="classic|stripes|dots|stars"   data-cb="on"
    ========================================================================== */
 
-/* ---- Tema escuro ---- */
+/* ---- Tema escuro ----
+   Papel azul-noite, tinta creme e contornos suaves. Peças de cor viva (amarelo, verde,
+   vermelho, pastéis) continuam com tinta escura: são as "ilhas claras" lá embaixo. */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --paper: #161b26;
-  --paper-2: #1f2635;
-  --surface: #252d3f;
+  --paper: #131826;
+  --paper-2: #1a2131;
+  --surface: #222a3c;
   --ink: #f3ecdc;
-  --ink-2: #bcc3d2;
-  --ink-3: #8089a0;
-  --line: #333c52;
-  --night: #0b0f17;
-  --night-2: #151c2a;
-  --rest: 0 5px 0 #0b0f17;
-  --lift-sm: 0 3px 0 #05070b;
-  --lift: 0 5px 0 #05070b;
-  --lift-lg: 0 8px 0 #05070b;
+  --ink-2: #c9cfdb;
+  --ink-3: #98a1b5;
+  --line: #323b51;
+  /* Contornos: o creme cheio fica pesado no escuro. Peças de clicar usam o tom mais forte. */
+  --edge: #3d4762;
+  --edge-strong: #6a7592;
+  --night: #0b0f18;
+  --night-2: #161d2c;
+  --rest: 0 5px 0 #070a11;
+  --lift-sm: 0 3px 0 #070a11;
+  --lift: 0 5px 0 #070a11;
+  --lift-lg: 0 8px 0 #070a11;
+  /* Selos com fundo escuro e texto claro (no claro são pastéis com texto escuro) */
+  --badge-active-bg: #1d3557;
+  --badge-active-fg: #9cc6ff;
+  --badge-stayed-bg: #173a2c;
+  --badge-stayed-fg: #74e3a9;
+  --badge-frozen-bg: #16384b;
+  --badge-frozen-fg: #93ddff;
+  --badge-busted-bg: #4a1f22;
+  --badge-busted-fg: #ffa39a;
+  --badge-bot-bg: #2f2553;
+  --badge-bot-fg: #cdb6ff;
+  --badge-bg: #2a3245;
 }
 
 :root[data-theme='dark'] body {
-  background-image: radial-gradient(#232b3c 1.2px, transparent 1.3px);
+  background-image: radial-gradient(#212a3c 1.2px, transparent 1.3px);
+}
+
+/* Contornos suaves nas peças grandes e um pouco mais fortes no que se toca */
+:root[data-theme='dark'] :is(
+  .panel, .modal__dialog, .friend, .rank-card, .match, .lobby-player, .room-row, .rules-list,
+  .rules-list > div, .stat-grid, .stat-card, .achievement.is-unlocked, .chat-pop, .home__resume
+) {
+  border-color: var(--edge);
+}
+
+:root[data-theme='dark'] :is(
+  .btn--ghost, .icon-btn, .field, input, select, textarea, .segmented, .chip, .swatch, .switch__track
+) {
+  border-color: var(--edge-strong);
+}
+
+:root[data-theme='dark'] :is(.nav, .topbar) {
+  border-bottom-color: var(--edge);
+}
+
+:root[data-theme='dark'] .dock {
+  border-top-color: var(--edge);
 }
 
 :root[data-theme='dark'] .btn--primary,
@@ -33,7 +72,7 @@
 }
 
 /* Fundo vermelho: texto branco também no escuro (Parar, Sair, Remover…) */
-:root[data-theme='dark'] .btn--danger,
+:root[data-theme='dark'] .btn--danger:not(:disabled),
 :root[data-theme='dark'] .match__badge,
 :root[data-theme='dark'] .auth__brand {
   color: #fff;
@@ -41,7 +80,7 @@
 
 :root[data-theme='dark'] .rank-card.is-me,
 :root[data-theme='dark'] .ranking tr.is-me td {
-  background: #4a4020;
+  background: #3f3820;
 }
 
 :root[data-theme='dark'] .nav__link.is-active {
@@ -56,7 +95,7 @@
   .avatar-picker__item[aria-checked='true'], .final-table .is-flip7, .btn--primary, .btn--success,
   .btn--whatsapp, .coach, .spectator-bar,
   .pile__count, .swatch span, .rank-card__pos .medal, .chat-float--say, .summary-row.is-leader,
-  .lobby-player.is-ready, .form__message.is-error, .form__message.is-ok
+  .form__message.is-error, .form__message.is-ok
 ) {
   --ink: #1b2333;
   --ink-2: #4b566b;
@@ -65,52 +104,104 @@
   --paper-2: #f6e9cf;
   --surface: #ffffff;
   --line: #e2d4b8;
+  --edge: #1b2333;
+  --edge-strong: #1b2333;
   color: var(--ink);
 }
 
+/* Botão desativado: apagado de propósito, mas no tom da página (nada de bloco claro). Vale para
+   todas as cores, inclusive Virar e Parar enquanto não é a sua vez. */
+:root[data-theme='dark'] .btn.btn:disabled {
+  --btn-bg: #1f2636;
+  --btn-fg: #7f89a0;
+  color: var(--btn-fg);
+  border-color: #39425a;
+  box-shadow: 0 3px 0 #0c1019;
+}
+
+:root[data-theme='dark'] .btn.btn--ghost:disabled {
+  --btn-bg: transparent;
+  box-shadow: none;
+}
+
+:root[data-theme='dark'] .btn:disabled .kbd {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-theme='dark'] .btn--ghost:hover:not(:disabled) {
+  --btn-bg: #2b3449;
+}
+
+/* Interruptor: no escuro a bolinha desligada sumia (escura sobre escuro) */
+:root[data-theme='dark'] .switch__track {
+  background: #2a3244;
+}
+
+:root[data-theme='dark'] .switch__track::after {
+  background: #d9dde6;
+}
+
+:root[data-theme='dark'] .switch__input:checked + .switch__track {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+:root[data-theme='dark'] .switch__input:checked + .switch__track::after {
+  background: #fff;
+}
+
 /* Opção escolhida: amarelo com tinta escura, como os botões principais */
-:root[data-theme='dark'] .segmented button[aria-checked='true'] {
+:root[data-theme='dark'] .segmented button:is([aria-checked='true'], [aria-selected='true']) {
   background: var(--yellow);
   color: #1b2333;
 }
 
-/* Textos secundários e linhas um pouco mais claros para ler bem no fundo escuro */
-:root[data-theme='dark'] {
-  --ink-2: #c9cfdb;
-  --ink-3: #98a1b5;
+:root[data-theme='dark'] .segmented button:hover:not([aria-checked='true']):not([aria-selected='true']) {
+  background: #2b3449;
+}
+
+:root[data-theme='dark'] .segmented button:disabled {
+  opacity: 0.45;
 }
 
 :root[data-theme='dark'] .field,
 :root[data-theme='dark'] input,
-:root[data-theme='dark'] select {
-  background-color: #1d2433;
+:root[data-theme='dark'] select,
+:root[data-theme='dark'] textarea {
+  background-color: #171d2b;
   color: var(--ink);
 }
 
 :root[data-theme='dark'] .field::placeholder {
-  color: #7c869b;
+  color: #7f899e;
+}
+
+:root[data-theme='dark'] .range {
+  accent-color: var(--yellow);
 }
 
 :root[data-theme='dark'] a:not(.btn):not(.nav__link):not(.nav__user):not(.action-card):not(.ranking__player):not(.friend__name) {
-  color: #8fc1ff;
-}
-
-:root[data-theme='dark'] .panel,
-:root[data-theme='dark'] .modal__dialog,
-:root[data-theme='dark'] .friend,
-:root[data-theme='dark'] .rank-card,
-:root[data-theme='dark'] .match,
-:root[data-theme='dark'] .lobby-player,
-:root[data-theme='dark'] .room-row {
-  border-color: #3b4560;
+  color: #9cc6ff;
 }
 
 :root[data-theme='dark'] .badge {
   border-color: transparent;
 }
 
-/* A mesa de jogo já tem fundo escuro próprio e muitas peças com cor fixa (vez destacada,
-   cartas, selos): ela mantém o papel claro também no tema escuro. */
+/* Jogador pronto na sala: verde escuro (antes virava um bloco verde-claro com texto apagado) */
+:root[data-theme='dark'] .lobby-player.is-ready {
+  border-color: #2b7a55;
+  background: #16302a;
+}
+
+/* Conquistas ainda bloqueadas: discretas, mas legíveis */
+:root[data-theme='dark'] .achievement:not(.is-unlocked) {
+  border-color: #4a5570;
+  opacity: 0.8;
+}
+
+/* Mesa de jogo: a barra de cima e a doca acompanham o tema; o feltro, os lugares dos jogadores
+   e as cartas continuam com papel claro (as cores fixas da mesa foram desenhadas para ele). */
 :root[data-theme='dark'] .game-screen {
   color-scheme: light;
   --paper: #fff6e5;
@@ -120,9 +211,47 @@
   --ink-2: #4b566b;
   --ink-3: #8a92a3;
   --line: #e2d4b8;
+  --edge: #1b2333;
+  --edge-strong: #1b2333;
   --lift-sm: 0 3px 0 var(--ink);
   --lift: 0 5px 0 var(--ink);
   --lift-lg: 0 8px 0 var(--ink);
+  --badge-active-bg: initial;
+  --badge-active-fg: initial;
+  --badge-stayed-bg: initial;
+  --badge-stayed-fg: initial;
+  --badge-frozen-bg: initial;
+  --badge-frozen-fg: initial;
+  --badge-busted-bg: initial;
+  --badge-busted-fg: initial;
+  --badge-bot-bg: initial;
+  --badge-bot-fg: initial;
+  --badge-bg: initial;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .game-screen :is(.topbar, .dock, .chat-pop) {
+  color-scheme: dark;
+  --paper: #131826;
+  --paper-2: #1a2131;
+  --surface: #222a3c;
+  --ink: #f3ecdc;
+  --ink-2: #c9cfdb;
+  --ink-3: #98a1b5;
+  --line: #323b51;
+  --edge: #3d4762;
+  --edge-strong: #6a7592;
+  --lift-sm: 0 3px 0 #070a11;
+  --lift: 0 5px 0 #070a11;
+  --lift-lg: 0 8px 0 #070a11;
+  color: var(--ink);
+}
+
+:root[data-theme='dark'] .game-screen .topbar :is(.icon-btn, .chip) {
+  border-color: var(--edge-strong);
+}
+
+:root[data-theme='dark'] .game-screen .topbar .chip strong {
   color: var(--ink);
 }
 
@@ -294,3 +423,12 @@ html .swatch--back[data-back='stars'] .card__back {
 .team-b { --team-color: var(--pink); }
 .team-c { --team-color: var(--green); }
 .team-d { --team-color: var(--yellow); }
+
+:root[data-theme='dark'] .modal__foot {
+  border-top-color: var(--edge);
+}
+
+/* Botão vermelho: contorno escuro, como os amarelos e verdes */
+:root[data-theme='dark'] .btn--danger:not(:disabled) {
+  border-color: #1b2333;
+}

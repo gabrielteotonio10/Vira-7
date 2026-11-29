@@ -157,7 +157,7 @@ def test_editar_perfil_e_preferencias(signup, client):
 
     saved = ana.put("/me/settings", {"settings": {"volume": 7, "sound": False, "animationSpeed": 9, "hack": 1}})
     assert saved.json()["settings"] == {
-        "volume": 1.0, "sound": False, "animationSpeed": 1, "reducedMotion": False, "fullMotion": False,
+        "volume": 1.0, "sound": False, "animationSpeed": 1, "lightEffects": False,
         "showRisk": True, "confirmStay": False, "theme": "light", "tableTheme": "felt",
         "cardBack": "classic", "colorblind": False, "vibration": True, "handsFree": False, "language": "pt",
     }

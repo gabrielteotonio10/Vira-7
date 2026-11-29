@@ -551,6 +551,12 @@ EXACT = [
 # ---- ajustes finais: textos que antes ficavam fora do alcance do tradutor ----
 EXACT += [
     ("sem conexão", "offline", "sin conexión"),
+    ("Efeitos", "Effects", "Efectos"),
+    ("Completos", "Full", "Completos"),
+    ("Leves", "Light", "Ligeros"),
+    ("Sem faíscas, confetes, clarões e tremidas. As cartas voam igual.", "No sparks, confetti, flashes or shakes. Cards still fly the same.", "Sin chispas, confeti, destellos ni sacudidas. Las cartas vuelan igual."),
+    ("Faíscas, confetes, clarões e tremidas, além das cartas voando", "Sparks, confetti, flashes and shakes, plus flying cards", "Chispas, confeti, destellos y sacudidas, además de las cartas volando"),
+    ("A carta tem que sair do monte, virar no ar e pousar, igual em qualquer aparelho.", "The card should leave the deck, flip in the air and land, the same on any device.", "La carta debe salir del mazo, girar en el aire y aterrizar, igual en cualquier dispositivo."),
     ("Testar animação", "Test animation", "Probar animación"),
     ("Conferir neste aparelho", "Check on this device", "Comprobar en este dispositivo"),
     ("Este navegador está pedindo menos movimento.", "This browser is asking for less motion.", "Este navegador pide menos movimiento."),

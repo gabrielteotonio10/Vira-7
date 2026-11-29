@@ -296,4 +296,4 @@
   animation: flash-out 520ms ease-out forwards;
 }
 
-/* O "movimento reduzido" (do aparelho ou dos Ajustes) é a classe .reduced-motion, em base.css. */
+/* As animações do jogo são iguais em qualquer aparelho: a preferência "reduzir movimento" do sistema não as desliga. */

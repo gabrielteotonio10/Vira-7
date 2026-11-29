@@ -11,7 +11,7 @@
   const { icon } = F7.icons;
 
   const DEFAULT_SETTINGS = {
-    volume: 0.6, sound: true, animationSpeed: 1, reducedMotion: false, fullMotion: false, showRisk: true, confirmStay: false,
+    volume: 0.6, sound: true, animationSpeed: 1, lightEffects: false, showRisk: true, confirmStay: false,
     theme: 'light', tableTheme: 'felt', cardBack: 'classic', colorblind: false, vibration: true, handsFree: false,
     language: 'pt',
   };
@@ -322,24 +322,13 @@
       }
     },
 
-    /**
-     * Animações reduzidas? Pela opção da conta, ou porque o aparelho pede menos movimento e a
-     * pessoa não escolheu "Completas". `byDevice` diz de onde veio, para a tela explicar.
-     */
-    motion(settings) {
-      const device = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const reduced = !!settings.reducedMotion || (device && !settings.fullMotion);
-      return { reduced, byDevice: reduced && !settings.reducedMotion, device };
-    },
-
     applySettings(settings) {
       const merged = { ...DEFAULT_SETTINGS, ...(settings || {}) };
       this.state.settings = merged;
       F7.Sound.setEnabled(merged.sound);
       F7.Sound.setVolume(merged.volume);
-      const { reduced } = this.motion(merged);
-      F7.FX.state.reduced = reduced;
-      document.documentElement.classList.toggle('reduced-motion', reduced);
+      // A animação é a mesma em todo aparelho; "Efeitos leves" só tira faíscas, clarões e tremidas.
+      F7.FX.state.light = !!merged.lightEffects;
       if (this.hud) {
         this.hud.showRisk = merged.showRisk;
         this.hud.confirmStay = merged.confirmStay;
