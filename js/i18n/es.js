@@ -514,6 +514,24 @@
   "Calma! Espere um instante para enviar outra.": "¡Calma! Espera un momento para enviar otra.",
   "Não foi possível concluir a operação.": "No se pudo completar la operación.",
   "sem conexão": "sin conexión",
+  "Você ainda está em outra sala": "Sigues en otra sala",
+  "Você ainda está em outra sala.": "Sigues en otra sala.",
+  "Sair agora conta como derrota naquela partida.": "Salir ahora cuenta como derrota en esa partida.",
+  "Você é o anfitrião: ao sair, a sala é fechada para todos.": "Eres el anfitrión: al salir, la sala se cierra para todos.",
+  "Voltar para ela": "Volver a ella",
+  "Sair e continuar": "Salir y continuar",
+  "Essa sala fechou ou já começou": "Esta sala se cerró o ya empezó",
+  "Indisponível": "No disponible",
+  "Espere a animação terminar para jogar.": "Espera a que termine la animación para jugar.",
+  "Nas partidas online todos veem as animações no mesmo ritmo, ao mesmo tempo. Na mesma tela, a velocidade é escolhida ao montar a mesa.": "En las partidas en línea todos ven las animaciones al mismo ritmo y al mismo tiempo. En la misma pantalla, la velocidad se elige al montar la mesa.",
+  "Confirmar antes de parar": "Confirmar antes de plantarse",
+  "O botão Parar só vale no segundo toque": "El botón Plantarse solo vale al segundo toque",
+  "Toque em Parar de novo para confirmar": "Toca Plantarse otra vez para confirmar",
+  "Nova versão do jogo: ela entra quando a partida acabar.": "Nueva versión del juego: se aplicará cuando termine la partida.",
+  "Ver a mesa": "Ver la mesa",
+  "Experiência até o próximo nível": "Experiencia hasta el siguiente nivel",
+  "Silenciar mensagens": "Silenciar mensajes",
+  "Voltar a ver mensagens": "Volver a ver mensajes",
   "Conquistas": "Logros",
   "Termine uma partida online.": "Termina una partida en línea.",
   "Primeira vitória": "Primera victoria",
@@ -712,6 +730,30 @@
   [
    "^Duplas precisam de 4, 6 ou 8 jogadores: a mesa agora tem (\\d+)\\.$",
    "Las parejas necesitan 4, 6 u 8 jugadores: la mesa ahora tiene $1."
+  ],
+  [
+   "^Nível (\\d+)$",
+   "Nivel $1"
+  ],
+  [
+   "^Silenciar (?!mensagens$)(.+)$",
+   "Silenciar a $1"
+  ],
+  [
+   "^Ouvir (.+)$",
+   "Escuchar a $1"
+  ],
+  [
+   "^Mensagens de (.+) silenciadas\\.$",
+   "Mensajes de $1 silenciados."
+  ],
+  [
+   "^Mensagens de (.+) voltaram\\.$",
+   "Los mensajes de $1 han vuelto."
+  ],
+  [
+   "^Entre para jogar na sala ([A-Z0-9]{6})\\.$",
+   "Entra para jugar en la sala $1."
   ],
   [
    "^Passo (\\d+) de (\\d+)$",

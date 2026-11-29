@@ -19,7 +19,38 @@
     if (document.visibilityState === 'visible') stop();
   });
 
+  /* Tela sempre ligada durante a partida (o celular não apaga enquanto você pensa). */
+  let wanted = false;
+  let lock = null;
+
+  function release() {
+    if (lock) lock.release().catch(() => {});
+    lock = null;
+  }
+
+  async function acquire() {
+    if (!wanted || lock || document.visibilityState !== 'visible' || !navigator.wakeLock) return;
+    try {
+      const sentinel = await navigator.wakeLock.request('screen');
+      sentinel.addEventListener('release', () => {
+        if (lock === sentinel) lock = null;
+      });
+      lock = sentinel;
+      if (!wanted) release();
+    } catch (error) {
+      /* bateria fraca ou navegador sem suporte: segue sem */
+    }
+  }
+
+  // O navegador solta a trava quando a aba some: pede de novo na volta.
+  document.addEventListener('visibilitychange', acquire);
+
   F7.Attention = {
+    keepAwake(on) {
+      wanted = on;
+      if (on) acquire();
+      else release();
+    },
     /** Pisca o título só se a página não estiver visível. */
     call(text) {
       if (document.visibilityState === 'visible' || timer) return;

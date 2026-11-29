@@ -5,7 +5,8 @@
  *    abre a última cópia (a mesa local continua funcionando).
  *  - A API (/api) NUNCA passa por aqui: partidas dependem do servidor em tempo real.
  */
-const VERSION = 'v2.1.0';
+// O servidor troca __BUILD__ pela versão dos arquivos, então cada publicação limpa o cache antigo.
+const VERSION = '__BUILD__';
 const CACHE = `vira7-${VERSION}`;
 const SHELL = ['/', 'manifest.webmanifest', 'assets/favicon.svg', 'assets/icons/icon-192.png'];
 

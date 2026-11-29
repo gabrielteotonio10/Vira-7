@@ -131,7 +131,8 @@
     const extras = shortcuts.length
       ? h('div', { class: 'auth__shortcuts' }, h('span', { class: 'auth__or' }, 'ou'), shortcuts, config.guestLogin ? h('small', { class: 'form__hint' }, 'Convidados jogam na hora e podem criar a conta depois, sem perder as partidas.') : null)
       : null;
-    App.render(shell('Entrar', 'Que bom ver você de novo.', form, extras), { nav: false, bare: true });
+    const code = App.pendingInvite();
+    App.render(shell('Entrar', code ? `Entre para jogar na sala ${code}.` : 'Que bom ver você de novo.', form, extras), { nav: false, bare: true });
     email.input.focus();
   }
 

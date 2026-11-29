@@ -13,6 +13,7 @@
   let current = null;
 
   async function stopGame() {
+    F7.Attention.keepAwake(false);
     if (!current) return;
     const { game, run } = current;
     current = null;
@@ -61,6 +62,7 @@
     };
     document.title = 'Vira-7 · Partida';
     App.show('game');
+    F7.Attention.keepAwake(true);
 
     const game = new F7.Game(config, App.controller);
     // Duas ou mais pessoas no mesmo aparelho: o lugar de quem joga cresce e os outros ficam mais discretos.

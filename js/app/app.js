@@ -77,7 +77,11 @@
       const { route, found } = match;
       const signedIn = !!(F7.Auth && F7.Auth.user);
       if (route.auth && !this.state.apiOnline) return this.navigate('/offline', { replace: true });
-      if (route.auth && !signedIn) return this.navigate('/entrar', { replace: true });
+      if (route.auth && !signedIn) {
+        // Chegou por um link de convite sem estar logado: lembra a sala para depois de entrar.
+        if (path.startsWith('/sala/')) F7.storage.save('invite', { path, at: Date.now() });
+        return this.navigate('/entrar', { replace: true });
+      }
       if (route.auth && !this.state.me) {
         try {
           await this.refreshMe();
@@ -102,6 +106,29 @@
         this.toast(error.message || 'Não foi possível abrir a tela.', { variant: 'bust' });
       }
       return undefined;
+    },
+
+    /**
+     * Para telas assíncronas: `const stale = App.guard()` no começo e `if (stale()) return;`
+     * depois de cada await. Sem isso, uma tela que a pessoa já deixou podia desenhar por cima
+     * da nova (ex.: abrir uma sala e acabar vendo a anterior).
+     */
+    guard() {
+      const token = this.current;
+      return () => token !== this.current;
+    },
+
+    /** Para onde ir logo depois de entrar: a sala do convite (se recente) ou o início. */
+    afterLogin() {
+      const invite = F7.storage.load('invite', null);
+      F7.storage.save('invite', null);
+      return invite && invite.path && Date.now() - invite.at < 60 * 60 * 1000 ? invite.path : '/';
+    },
+
+    /** Há um convite esperando o login? Devolve o código da sala. */
+    pendingInvite() {
+      const invite = F7.storage.load('invite', null);
+      return invite && invite.path && Date.now() - invite.at < 60 * 60 * 1000 ? invite.path.split('/').pop() : null;
     },
 
     start() {
@@ -251,8 +278,11 @@
       const me = await F7.Api.get('/me');
       this.state.me = me;
       // A cópia deste aparelho vence se for mais nova (ex.: a gravação anterior não chegou ao servidor).
+      // Só vale se for desta mesma conta: num aparelho compartilhado, as preferências de uma
+      // pessoa não podem ser aplicadas (nem gravadas) na conta de outra.
       const local = F7.storage.load('settings', null);
-      const localNewer = local && (local.updatedAt || 0) > (me.settings.updatedAt || 0);
+      const mine = local && me.user && local.owner === me.user.id;
+      const localNewer = mine && (local.updatedAt || 0) > (me.settings.updatedAt || 0);
       this.applySettings(localNewer ? local : me.settings);
       if (localNewer) this.saveSettings(local, { immediate: true });
       return me;
@@ -267,7 +297,8 @@
     saveSettings(settings, { immediate = false } = {}) {
       const next = { ...settings, updatedAt: Date.now() };
       this.applySettings(next);
-      F7.storage.save('settings', next);
+      const owner = this.state.me && this.state.me.user ? this.state.me.user.id : null;
+      F7.storage.save('settings', { ...next, owner });
       this.pendingSettings = next;
       clearTimeout(this.settingsTimer);
       if (immediate) return this.flushSettings();
@@ -299,7 +330,10 @@
       const system = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       F7.FX.state.reduced = merged.reducedMotion || system;
       document.documentElement.classList.toggle('reduced-motion', merged.reducedMotion);
-      if (this.hud) this.hud.showRisk = merged.showRisk;
+      if (this.hud) {
+        this.hud.showRisk = merged.showRisk;
+        this.hud.confirmStay = merged.confirmStay;
+      }
       F7.Theme.apply(merged);
       F7.Haptics.setEnabled(merged.vibration);
       F7.Voice.setEnabled(merged.handsFree);

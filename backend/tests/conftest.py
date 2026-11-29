@@ -49,8 +49,10 @@ def store() -> MemoryStore:
 def settings() -> Settings:
     # O limite de requisições tem testes próprios (test_rate_limit.py); aqui ele atrapalharia
     # as partidas completas, que fazem centenas de chamadas em poucos segundos.
+    # `sync_gate` também: os testes jogam sem esperar as animações (há testes próprios para a trava).
     return Settings(
-        supabase_jwt_secret=JWT_SECRET, referee_enabled=False, serve_frontend=False, rate_limit_enabled=False
+        supabase_jwt_secret=JWT_SECRET, referee_enabled=False, serve_frontend=False, rate_limit_enabled=False,
+        sync_gate=False,
     )
 
 

@@ -43,9 +43,6 @@
       F7.Sound.number(3);
     });
 
-    const speed = F7.Screens.segmented([[1, 'Normal'], [1.5, 'Rápida'], [2, 'Turbo']], current.animationSpeed, 'Velocidade das animações');
-    speed.el.addEventListener('click', () => change('animationSpeed', speed.value));
-
     const T = (text) => F7.i18n.t(text);
 
     const theme = F7.Screens.segmented([['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Automático']], current.theme, 'Tema');
@@ -165,7 +162,7 @@
         'section',
         { class: 'panel' },
         h('div', { class: 'section-head' }, h('h2', {}, 'Visual')),
-        h('div', { class: 'setting setting--stack' }, h('span', { class: 'setting__text' }, h('strong', {}, 'Velocidade das animações'), h('small', {}, 'Vale para as partidas online')), speed.el),
+        h('p', { class: 'form__hint' }, 'Nas partidas online todos veem as animações no mesmo ritmo, ao mesmo tempo. Na mesma tela, a velocidade é escolhida ao montar a mesa.'),
         toggle('Reduzir movimento', 'Troca as animações por transições rápidas', current.reducedMotion, (value) => change('reducedMotion', value)),
       ),
       h(
@@ -173,6 +170,7 @@
         { class: 'panel' },
         h('div', { class: 'section-head' }, h('h2', {}, 'Jogo')),
         toggle('Mostrar risco de estourar', 'Exibe a chance exata de repetir um número na próxima carta', current.showRisk, (value) => change('showRisk', value)),
+        toggle('Confirmar antes de parar', 'O botão Parar só vale no segundo toque', current.confirmStay, (value) => change('confirmStay', value)),
         h('div', { class: 'setting' }, h('span', { class: 'setting__text' }, h('strong', {}, 'Tutorial interativo'), h('small', {}, 'Uma rodada de treino guiada, passo a passo')), h('a', { class: 'btn btn--ghost', href: '#/tutorial' }, 'Fazer o tutorial')),
         installBox,
       ),

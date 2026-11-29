@@ -120,6 +120,41 @@
     };
   }
 
+  /**
+   * Entra (ou cria) uma sala. Se a pessoa ainda está em outra, pergunta o que fazer em vez de
+   * levá-la para a sala antiga. `request(leaveCurrent)` faz o pedido à API.
+   * @returns {Promise<object|null>} a resposta da API, ou null se a pessoa desistiu
+   */
+  async function withRoomSwitch(request) {
+    try {
+      return await request(false);
+    } catch (error) {
+      const current = error.code === 'ALREADY_IN_ROOM' && error.details && error.details.room;
+      if (!current) throw error;
+      const playing = current.status === 'playing';
+      const consequence = playing
+        ? 'Sair agora conta como derrota naquela partida.'
+        : current.isHost && current.others
+          ? 'Você é o anfitrião: ao sair, a sala é fechada para todos.'
+          : 'Você pode voltar depois usando o código de convite.';
+      const choice = await F7.Modals.open({
+        title: 'Você ainda está em outra sala',
+        eyebrow: `Código ${current.code}`,
+        body: h('div', { class: 'form' }, h('p', {}, h('strong', {}, current.name)), h('p', { class: 'form__hint' }, consequence)),
+        actions: [
+          { label: 'Cancelar', value: null, variant: 'ghost' },
+          { label: 'Voltar para ela', value: 'back', variant: 'ghost' },
+          { label: 'Sair e continuar', value: 'leave', variant: 'primary' },
+        ],
+      }).result;
+      if (choice === 'back') {
+        App.navigate(`/sala/${current.code}`);
+        return null;
+      }
+      return choice === 'leave' ? request(true) : null;
+    }
+  }
+
   async function createRoom() {
     const form = roomForm();
     const ok = await F7.Modals.open({
@@ -133,8 +168,8 @@
     }).result;
     if (!ok) return;
     try {
-      const { room } = await F7.Api.post('/rooms', form.values());
-      App.navigate(`/sala/${room.code}`);
+      const result = await withRoomSwitch((leaveCurrent) => F7.Api.post('/rooms', { ...form.values(), leaveCurrent }));
+      if (result) App.navigate(`/sala/${result.room.code}`);
     } catch (error) {
       App.toast(error.message, { variant: 'bust' });
     }
@@ -165,19 +200,29 @@
     await enter(input.value);
   }
 
+  /** Evita que dois toques seguidos peçam entrada em duas salas ao mesmo tempo. */
+  let entering = false;
+
   async function enter(code) {
+    if (entering) return;
+    entering = true;
+    const stale = App.guard();
     try {
-      const { room } = await F7.Api.post(`/rooms/${encodeURIComponent(code || '-')}/join`);
-      App.navigate(`/sala/${room.code}`);
+      const result = await withRoomSwitch((leaveCurrent) =>
+        F7.Api.post(`/rooms/${encodeURIComponent(code || '-')}/join`, { leaveCurrent }),
+      );
+      if (result && !stale()) App.navigate(`/sala/${result.room.code}`);
     } catch (error) {
       App.toast(error.message, { variant: 'bust' });
+    } finally {
+      entering = false;
     }
   }
 
   async function quickMatch(button) {
     await App.busy(button, async () => {
-      const { room } = await F7.Api.post('/rooms/quick');
-      App.navigate(`/sala/${room.code}`);
+      const result = await withRoomSwitch((leaveCurrent) => F7.Api.post('/rooms/quick', { leaveCurrent }));
+      if (result) App.navigate(`/sala/${result.room.code}`);
     });
   }
 
@@ -219,8 +264,66 @@
     );
   }
 
+  /**
+   * Lista de salas que não "pula" debaixo do dedo: cada sala fica no mesmo lugar enquanto a
+   * tela estiver aberta, as novas entram no fim e as que fecharam ficam apagadas até a pessoa
+   * tocar em atualizar. Só a linha que mudou é redesenhada.
+   */
+  function roomList(list) {
+    let entries = new Map(); // código → { room, el, key, closed }
+
+    const place = (entry, el) => {
+      if (entry.el) entry.el.replaceWith(el);
+      else list.appendChild(el);
+      entry.el = el;
+    };
+
+    return {
+      reset() {
+        entries = new Map();
+        clear(list);
+      },
+      openCodes() {
+        return [...entries.values()].filter((entry) => !entry.closed).map((entry) => entry.room.code);
+      },
+      update(rooms) {
+        // Primeira carga (ou só avisos na tela): começa do zero.
+        if (!entries.size) clear(list);
+        const incoming = new Map(rooms.map((room) => [room.code, room]));
+        entries.forEach((entry, code) => {
+          if (incoming.has(code) || entry.closed) return;
+          entry.closed = true;
+          place(entry, closedRow(entry.room));
+        });
+        incoming.forEach((room, code) => {
+          const key = JSON.stringify(room);
+          let entry = entries.get(code);
+          if (entry && !entry.closed && entry.key === key) return;
+          if (!entry) entries.set(code, (entry = {}));
+          Object.assign(entry, { room, key, closed: false });
+          place(entry, roomRow(room));
+        });
+        if (!entries.size) {
+          list.appendChild(h('li', {}, App.empty('flip', 'Nenhuma sala pública aberta', 'Crie uma ou use a partida rápida para começar.')));
+        }
+      },
+    };
+  }
+
+  function closedRow(room) {
+    return h(
+      'li',
+      { class: 'room-row is-closed' },
+      F7.Avatars.create({ avatar: room.hostAvatar, name: room.hostName }),
+      h('div', { class: 'room-row__main' }, h('strong', {}, room.name), h('span', {}, 'Essa sala fechou ou já começou')),
+      h('button', { type: 'button', class: 'btn btn--ghost', disabled: true }, 'Indisponível'),
+    );
+  }
+
   async function home() {
-    const { profile, stats, activeRoom } = await App.refreshMe();
+    const stale = App.guard();
+    const { profile, stats, activeRoom, level } = await App.refreshMe();
+    if (stale()) return undefined;
     const list = h('ul', { class: 'room-list' }, h('li', {}, App.loading('Procurando salas…')));
 
     const stat = (value, label) => h('div', { class: 'stat-pill' }, h('strong', {}, String(value)), h('span', {}, label));
@@ -238,6 +341,7 @@
             { class: 'home__hello-text' },
             h('h1', {}, `E aí, ${profile.username}!`),
             h('p', {}, stats.gamesPlayed ? 'Bora virar umas cartas?' : 'Sua primeira partida começa aqui embaixo.'),
+            F7.levelBar(level),
             h(
               'div',
               { class: 'stat-pills' },
@@ -283,7 +387,7 @@
             'div',
             { class: 'section-head' },
             h('div', {}, h('h2', {}, 'Salas públicas'), h('small', { class: 'section-hint' }, 'Até 10 salas sorteadas · atualize para ver outras')),
-            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Atualizar lista', title: 'Atualizar', html: icon('restart'), onClick: () => load() }),
+            h('button', { type: 'button', class: 'icon-btn', 'aria-label': 'Atualizar lista', title: 'Atualizar', html: icon('restart'), onClick: () => load({ reshuffle: true }) }),
           ),
           list,
         ),
@@ -300,18 +404,18 @@
     });
 
     let stopped = false;
-    async function load() {
+    const rows = roomList(list);
+    async function load({ reshuffle = false } = {}) {
       try {
-        const { rooms } = await F7.Api.get('/rooms/public');
-        if (stopped) return;
-        clear(list);
-        if (!rooms.length) {
-          list.appendChild(h('li', {}, App.empty('flip', 'Nenhuma sala pública aberta', 'Crie uma ou use a partida rápida para começar.')));
-        } else {
-          rooms.forEach((room) => list.appendChild(roomRow(room)));
-        }
+        if (reshuffle) rows.reset();
+        const keep = rows.openCodes();
+        const { rooms } = await F7.Api.get(`/rooms/public${keep.length ? `?keep=${keep.join(',')}` : ''}`);
+        if (!stopped) rows.update(rooms);
       } catch (error) {
         if (stopped) return;
+        // Com salas na tela, uma falha passageira não apaga a lista.
+        if (rows.openCodes().length) return;
+        rows.reset();
         clear(list);
         list.appendChild(h('li', {}, App.empty('bolt', 'Não foi possível carregar as salas', error.message)));
       }
@@ -331,5 +435,5 @@
     };
   }
 
-  F7.Screens = Object.assign(F7.Screens || {}, { home, roomForm, segmented });
+  F7.Screens = Object.assign(F7.Screens || {}, { home, roomForm, segmented, withRoomSwitch });
 })(globalThis.F7 = globalThis.F7 || {});

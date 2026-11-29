@@ -6,11 +6,12 @@
   'use strict';
 
   class ApiError extends Error {
-    constructor(status, code, message) {
+    constructor(status, code, message, details) {
       super(message);
       this.name = 'ApiError';
       this.status = status;
       this.code = code;
+      this.details = details || null;
     }
   }
 
@@ -42,7 +43,6 @@
         for (let attempt = 0; attempt < 4; attempt++) {
           try {
             this.config = await this.request('GET', '/config', undefined, { auth: false, timeout: 25000 });
-            this.syncClock(this.config.serverTime);
             return true;
           } catch (error) {
             // Resposta do servidor (mesmo com erro) quer dizer que ele está de pé: não adianta insistir.
@@ -59,8 +59,20 @@
       }
     },
 
-    syncClock(serverTime) {
-      if (serverTime) this.clockOffset = new Date(serverTime).getTime() - Date.now();
+    /**
+     * Acerta o relógio com o do servidor, que marca a hora de cada animação. A medida mais
+     * confiável é a da resposta mais rápida (o servidor leu a hora no meio do caminho).
+     */
+    syncClock(serverTime, sentAt) {
+      if (!serverTime) return;
+      const now = Date.now();
+      const trip = sentAt ? now - sentAt : Infinity;
+      const best = this.clockSample;
+      // Mantém a melhor amostra por 10 minutos; respostas lentas só valem se não houver outra.
+      if (best && now - best.at < 600000 && trip > best.trip * 1.5 + 150) return;
+      const reference = trip < 3000 ? sentAt + trip / 2 : now;
+      this.clockOffset = new Date(serverTime).getTime() - reference;
+      this.clockSample = { trip, at: now };
     },
 
     /** Converte um instante do servidor (ISO) para o relógio local, em ms. */
@@ -78,6 +90,7 @@
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeout);
+      const sentAt = Date.now();
       let response;
       try {
         response = await fetch(`${base}/api${path}`, {
@@ -104,9 +117,9 @@
       if (!response.ok) {
         const info = (data && data.error) || {};
         if (response.status === 401 && auth) this.onUnauthorized();
-        throw new ApiError(response.status, info.code || 'HTTP_ERROR', info.message || 'Algo deu errado. Tente novamente.');
+        throw new ApiError(response.status, info.code || 'HTTP_ERROR', info.message || 'Algo deu errado. Tente novamente.', info.details);
       }
-      if (data && data.serverTime) this.syncClock(data.serverTime);
+      if (data && data.serverTime) this.syncClock(data.serverTime, sentAt);
       return data;
     },
 

@@ -15,7 +15,13 @@ desktop.ini
 # Editores e ferramentas locais
 .vscode/
 .idea/
-.claude/
+# Claude Code: a configuracao compartilhada e versionada; a pessoal (settings.local, launch) nao.
+.claude/*
+!.claude/settings.json
+!.claude/rules/
+!.claude/hooks/
+!.claude/skills/
+.claude/skills/supabase*
 *.swp
 
 

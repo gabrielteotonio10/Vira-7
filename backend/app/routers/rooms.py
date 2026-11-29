@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
 
 from ..auth import AuthUser, current_user
@@ -37,6 +37,8 @@ class RoomCreate(BaseModel):
     team_mode: bool = Field(default=False, alias="teamMode")
     friends_join: bool = Field(default=False, alias="friendsJoin")
     deck_version: Literal[1, 2] = Field(default=2, alias="deckVersion")
+    #: A pessoa confirmou que quer sair da sala em que está.
+    leave_current: bool = Field(default=False, alias="leaveCurrent")
 
     model_config = {"populate_by_name": True}
 
@@ -60,6 +62,12 @@ class RoomUpdate(BaseModel):
     _turn = field_validator("turn_seconds")(_check_turn)
 
 
+class Enter(BaseModel):
+    leave_current: bool = Field(default=False, alias="leaveCurrent")
+
+    model_config = {"populate_by_name": True}
+
+
 class ChatMessage(BaseModel):
     kind: Literal["say", "emoji"]
     key: str = Field(max_length=8)
@@ -78,8 +86,11 @@ class MovePlayer(BaseModel):
 
 
 @router.get("/public")
-async def public_rooms(_: AuthUser = Depends(current_user), store=Depends(get_store)) -> dict:
-    return {"rooms": await rooms.public_rooms(store)}
+async def public_rooms(
+    keep: str = Query(default="", max_length=120), _: AuthUser = Depends(current_user), store=Depends(get_store)
+) -> dict:
+    codes = tuple(code for code in keep.upper().split(",") if rooms.CODE_RE.match(code))
+    return {"rooms": await rooms.public_rooms(store, codes[: rooms.PUBLIC_ROOMS_SHOWN])}
 
 
 @router.post("", status_code=201, dependencies=[Depends(user_limit("create_room"))])
@@ -88,13 +99,17 @@ async def create_room(body: RoomCreate, user: AuthUser = Depends(current_user), 
 
 
 @router.post("/quick", dependencies=[Depends(user_limit("create_room"))])
-async def quick_match(user: AuthUser = Depends(current_user), store=Depends(get_store)) -> dict:
-    return await rooms.quick_match(store, user.id)
+async def quick_match(
+    body: Enter | None = None, user: AuthUser = Depends(current_user), store=Depends(get_store)
+) -> dict:
+    return await rooms.quick_match(store, user.id, leave_current=bool(body and body.leave_current))
 
 
 @router.post("/{code}/join")
-async def join_room(code: str, user: AuthUser = Depends(current_user), store=Depends(get_store)) -> dict:
-    return await rooms.join(store, user.id, code)
+async def join_room(
+    code: str, body: Enter | None = None, user: AuthUser = Depends(current_user), store=Depends(get_store)
+) -> dict:
+    return await rooms.join(store, user.id, code, leave_current=bool(body and body.leave_current))
 
 
 @router.get("/{code}")

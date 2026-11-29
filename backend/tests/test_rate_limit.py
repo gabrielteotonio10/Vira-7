@@ -116,8 +116,8 @@ def test_criar_sala_tem_limite_proprio(limited_client):
     limiter.rules["create_room"] = (2, 60.0)
 
     assert client.post("/api/rooms", json={}, headers=headers).status_code == 201
-    # A segunda falha por já estar em uma sala (regra do jogo), mas ainda conta no limite.
-    assert client.post("/api/rooms", json={}, headers=headers).status_code == 409
+    # Sozinho no lobby, criar outra troca de sala; as duas contam no limite.
+    assert client.post("/api/rooms", json={}, headers=headers).status_code == 201
     blocked = client.post("/api/rooms", json={}, headers=headers)
     assert blocked.status_code == 429 and error_code(blocked) == "RATE_LIMITED"
 

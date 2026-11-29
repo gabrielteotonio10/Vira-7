@@ -23,23 +23,33 @@
   async function room({ code }) {
     code = code.toUpperCase();
     const userId = F7.Auth.user.id;
+    // Se a pessoa trocar de tela enquanto a sala carrega, nada daqui pode desenhar por cima.
+    const stale = App.guard();
     App.render(App.loading('Entrando na sala…'));
 
     let detail;
     try {
       detail = await F7.Api.get(`/rooms/${code}`);
     } catch (error) {
+      if (stale()) return undefined;
       if (error.code !== 'NOT_IN_ROOM') {
         App.toast(error.message, { variant: 'bust' });
         return App.navigate('/', { replace: true });
       }
       try {
-        detail = await F7.Api.post(`/rooms/${code}/join`);
+        // Link de convite: se a pessoa ainda está em outra sala, pergunta antes de sair dela.
+        detail = await F7.Screens.withRoomSwitch((leaveCurrent) => F7.Api.post(`/rooms/${code}/join`, { leaveCurrent }));
       } catch (joinError) {
+        if (stale()) return undefined;
         App.toast(joinError.message, { variant: 'bust' });
         return App.navigate('/', { replace: true });
       }
+      if (!detail) {
+        if (!stale()) App.navigate('/', { replace: true });
+        return undefined;
+      }
     }
+    if (stale()) return undefined;
 
     const state = { detail, match: null, onlineIds: null, connection: 'connecting', closed: false, refreshing: false, chatLog: [], botLevel: 'balanced' };
     const els = {};
@@ -68,6 +78,21 @@
 
     async function move(player, direction) {
       apply(await F7.Api.post(`/rooms/${code}/players/${player.id}/move`, { direction }));
+    }
+
+    function muteButton(player) {
+      const on = F7.Chat.muted.has(player.userId);
+      const label = on ? `Ouvir ${player.name}` : `Silenciar ${player.name}`;
+      return h('button', {
+        type: 'button', class: `icon-btn icon-btn--sm ${on ? 'is-muted' : ''}`, html: icon(on ? 'soundOff' : 'chat'),
+        'aria-pressed': String(on), 'aria-label': label, title: label,
+        onClick: () => {
+          const nowMuted = F7.Chat.muted.toggle(player.userId);
+          if (nowMuted) state.chatLog = state.chatLog.filter((message) => message.userId !== player.userId);
+          App.toast(nowMuted ? `Mensagens de ${player.name} silenciadas.` : `Mensagens de ${player.name} voltaram.`, { iconName: 'user' });
+          renderLobby();
+        },
+      });
     }
 
     function playerRow(player, index) {
@@ -102,6 +127,7 @@
               h('button', { type: 'button', class: 'icon-btn icon-btn--sm', html: icon('arrowDown'), disabled: index === state.detail.players.length - 1, 'aria-label': `Descer ${player.name}`, title: 'Descer um lugar', onClick: (event) => App.busy(event.currentTarget, () => move(player, 'down')) }),
             )
           : null,
+        !player.isBot && player.userId !== userId ? muteButton(player) : null,
         canRemove
           ? h('button', {
               type: 'button', class: 'icon-btn', html: icon('close'),
@@ -370,7 +396,7 @@
       } catch (error) {
         App.toast(error.message, { variant: 'bust' });
       }
-      App.navigate('/');
+      if (!stale()) App.navigate('/');
     }
 
     /* ---------------------------------------------------------------- partida */
@@ -406,9 +432,10 @@
       try {
         await match.open(gameId);
       } catch (error) {
-        App.toast(error.message, { variant: 'bust' });
         match.destroy();
-        state.match = null;
+        if (state.match === match) state.match = null;
+        if (state.closed || stale()) return;
+        App.toast(error.message, { variant: 'bust' });
         App.navigate('/');
       }
     }
@@ -435,6 +462,14 @@
       button.hidden = false;
       clear(pop);
       pop.appendChild(F7.Chat.picker((kind, key) => chat.send(kind, key), { onPick: () => { pop.hidden = true; } }));
+      const muteAll = h('button', { type: 'button', class: 'chat-phrase', 'aria-pressed': String(F7.Chat.muted.all()) }, F7.Chat.muted.all() ? 'Voltar a ver mensagens' : 'Silenciar mensagens');
+      muteAll.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const on = F7.Chat.muted.toggleAll();
+        muteAll.setAttribute('aria-pressed', String(on));
+        muteAll.textContent = on ? 'Voltar a ver mensagens' : 'Silenciar mensagens';
+      });
+      pop.appendChild(muteAll);
       pop.hidden = true;
       button.onclick = (event) => {
         event.stopPropagation();
@@ -449,7 +484,8 @@
 
     /** Aplica um novo retrato da sala vindo da API. */
     function apply(detail) {
-      if (state.closed) return;
+      // Resposta atrasada de uma sala que a pessoa já deixou: ignora.
+      if (state.closed || stale()) return;
       const before = state.detail;
       state.detail = detail;
       const { room: info, players } = detail;
@@ -562,6 +598,8 @@
       }
     };
     document.addEventListener('visibilitychange', onVisible);
+    // A internet voltou: atualiza a sala na hora.
+    window.addEventListener('online', onVisible);
 
     return () => {
       state.closed = true;
@@ -572,6 +610,7 @@
       qs('#chat-pop').hidden = true;
       clearInterval(heartbeat);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onVisible);
       channel.leave();
       if (state.match) state.match.destroy();
       state.match = null;

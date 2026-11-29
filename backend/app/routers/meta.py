@@ -42,6 +42,8 @@ async def config(request: Request) -> dict:
     settings = request.app.state.settings
     return {
         "version": __version__,
+        # Muda quando o frontend muda: a página aberta se atualiza sozinha.
+        "build": request.app.state.build,
         "devMode": settings.dev_mode,
         "supabaseUrl": settings.supabase_url or None,
         "supabaseAnonKey": settings.supabase_anon_key or None,
