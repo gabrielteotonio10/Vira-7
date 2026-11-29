@@ -514,6 +514,22 @@
   "Calma! Espere um instante para enviar outra.": "Easy! Wait a moment before sending another.",
   "Não foi possível concluir a operação.": "Couldn't complete the operation.",
   "sem conexão": "offline",
+  "Testar animação": "Test animation",
+  "Conferir neste aparelho": "Check on this device",
+  "Este navegador está pedindo menos movimento.": "This browser is asking for less motion.",
+  "Este navegador não pede menos movimento.": "This browser is not asking for less motion.",
+  "Animações": "Animations",
+  "Completas": "Full",
+  "Reduzidas": "Reduced",
+  "Cartas voando do monte, tremidas e clarões": "Cards flying from the deck, shakes and flashes",
+  "Reduzidas porque o seu aparelho pede menos movimento. Toque em \"Completas\" para ver tudo.": "Reduced because your device asks for less motion. Tap \"Full\" to see everything.",
+  "Sem voos, tremidas e clarões; o ritmo da partida continua igual": "No flights, shakes or flashes; the game keeps the same pace",
+  "Suas animações estão reduzidas": "Your animations are reduced",
+  "O seu aparelho pede menos movimento, por isso as cartas não voam.": "Your device asks for less motion, so cards don't fly.",
+  "A opção de animações reduzidas está ligada nesta conta, por isso as cartas não voam.": "Reduced animations are on for this account, so cards don't fly.",
+  "Ver animações completas": "Show full animations",
+  "Manter assim": "Keep it this way",
+  "Animações completas ligadas.": "Full animations on.",
   "Você ainda está em outra sala": "You're still in another room",
   "Você ainda está em outra sala.": "You're still in another room.",
   "Sair agora conta como derrota naquela partida.": "Leaving now counts as a loss in that game.",
@@ -734,6 +750,10 @@
   [
    "^Nível (\\d+)$",
    "Level $1"
+  ],
+  [
+   "^Versão do jogo (.+)$",
+   "Game version $1"
   ],
   [
    "^Silenciar (?!mensagens$)(.+)$",

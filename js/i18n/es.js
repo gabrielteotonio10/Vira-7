@@ -514,6 +514,22 @@
   "Calma! Espere um instante para enviar outra.": "¡Calma! Espera un momento para enviar otra.",
   "Não foi possível concluir a operação.": "No se pudo completar la operación.",
   "sem conexão": "sin conexión",
+  "Testar animação": "Probar animación",
+  "Conferir neste aparelho": "Comprobar en este dispositivo",
+  "Este navegador está pedindo menos movimento.": "Este navegador pide menos movimiento.",
+  "Este navegador não pede menos movimento.": "Este navegador no pide menos movimiento.",
+  "Animações": "Animaciones",
+  "Completas": "Completas",
+  "Reduzidas": "Reducidas",
+  "Cartas voando do monte, tremidas e clarões": "Cartas volando desde el mazo, sacudidas y destellos",
+  "Reduzidas porque o seu aparelho pede menos movimento. Toque em \"Completas\" para ver tudo.": "Reducidas porque tu dispositivo pide menos movimiento. Toca \"Completas\" para verlo todo.",
+  "Sem voos, tremidas e clarões; o ritmo da partida continua igual": "Sin vuelos, sacudidas ni destellos; la partida mantiene el mismo ritmo",
+  "Suas animações estão reduzidas": "Tus animaciones están reducidas",
+  "O seu aparelho pede menos movimento, por isso as cartas não voam.": "Tu dispositivo pide menos movimiento, por eso las cartas no vuelan.",
+  "A opção de animações reduzidas está ligada nesta conta, por isso as cartas não voam.": "Las animaciones reducidas están activadas en esta cuenta, por eso las cartas no vuelan.",
+  "Ver animações completas": "Ver animaciones completas",
+  "Manter assim": "Dejarlo así",
+  "Animações completas ligadas.": "Animaciones completas activadas.",
   "Você ainda está em outra sala": "Sigues en otra sala",
   "Você ainda está em outra sala.": "Sigues en otra sala.",
   "Sair agora conta como derrota naquela partida.": "Salir ahora cuenta como derrota en esa partida.",
@@ -734,6 +750,10 @@
   [
    "^Nível (\\d+)$",
    "Nivel $1"
+  ],
+  [
+   "^Versão do jogo (.+)$",
+   "Versión del juego $1"
   ],
   [
    "^Silenciar (?!mensagens$)(.+)$",

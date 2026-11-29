@@ -45,6 +45,50 @@
 
     const T = (text) => F7.i18n.t(text);
 
+    const motion = F7.Screens.segmented([['full', 'Completas'], ['reduced', 'Reduzidas']], App.motion(current).reduced ? 'reduced' : 'full', 'Animações');
+    const motionHint = h('small', {});
+    const paintMotionHint = () => {
+      const { reduced, byDevice } = App.motion(current);
+      motionHint.textContent = !reduced
+        ? 'Cartas voando do monte, tremidas e clarões'
+        : byDevice
+          ? 'Reduzidas porque o seu aparelho pede menos movimento. Toque em "Completas" para ver tudo.'
+          : 'Sem voos, tremidas e clarões; o ritmo da partida continua igual';
+    };
+    motion.el.addEventListener('click', () => {
+      // "Completas" vale mesmo que o aparelho peça menos movimento.
+      current.fullMotion = motion.value === 'full';
+      change('reducedMotion', motion.value === 'reduced');
+      paintMotionHint();
+    });
+    paintMotionHint();
+
+    /* Conferir as animações neste aparelho: mostra o que o navegador está recebendo e faz uma
+       carta voar. Serve para comparar, por exemplo, o Safari com o Chrome. */
+    const demo = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Testar animação');
+    demo.addEventListener('click', async () => {
+      demo.disabled = true;
+      F7.FX.setSpeed(1);
+      const start = demo.getBoundingClientRect();
+      const width = 96;
+      const to = new DOMRect((window.innerWidth - width) / 2, (window.innerHeight - width * 1.4) / 2, width, width * 1.4);
+      const card = F7.CardView.create({ id: 'demo', type: F7.CARD_TYPES.NUMBER, value: 7 }, { size: 'md', faceDown: true });
+      await F7.FX.flyCard({ cardEl: card, from: new DOMRect(start.left, start.top, 40, 56), to, flip: true, lift: 1.5, duration: 1400 });
+      demo.disabled = false;
+    });
+    const diagnosis = h(
+      'div',
+      { class: 'setting setting--stack' },
+      h(
+        'span',
+        { class: 'setting__text' },
+        h('strong', {}, 'Conferir neste aparelho'),
+        h('small', {}, App.motion(current).device ? 'Este navegador está pedindo menos movimento.' : 'Este navegador não pede menos movimento.'),
+        h('small', {}, `Versão do jogo ${(F7.Api.config && F7.Api.config.version) || '?'}`),
+      ),
+      demo,
+    );
+
     const theme = F7.Screens.segmented([['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Automático']], current.theme, 'Tema');
     theme.el.addEventListener('click', () => change('theme', theme.value));
 
@@ -163,7 +207,8 @@
         { class: 'panel' },
         h('div', { class: 'section-head' }, h('h2', {}, 'Visual')),
         h('p', { class: 'form__hint' }, 'Nas partidas online todos veem as animações no mesmo ritmo, ao mesmo tempo. Na mesma tela, a velocidade é escolhida ao montar a mesa.'),
-        toggle('Reduzir movimento', 'Troca as animações por transições rápidas', current.reducedMotion, (value) => change('reducedMotion', value)),
+        h('div', { class: 'setting setting--stack' }, h('span', { class: 'setting__text' }, h('strong', {}, 'Animações'), motionHint), motion.el),
+        diagnosis,
       ),
       h(
         'section',

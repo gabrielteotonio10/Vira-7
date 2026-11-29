@@ -871,3 +871,9 @@
 .reduced-motion .action-stay.is-armed {
   animation: none;
 }
+
+.motion-note__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

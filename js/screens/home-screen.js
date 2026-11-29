@@ -320,6 +320,35 @@
     );
   }
 
+  /** Quem está com as animações reduzidas (sem saber) é avisado e liga as completas com um toque. */
+  function motionNotice() {
+    const { reduced, byDevice } = App.motion(App.state.settings);
+    if (!reduced || F7.storage.load('motionNotice', false)) return null;
+    const full = h('button', { type: 'button', class: 'btn btn--primary' }, 'Ver animações completas');
+    const keep = h('button', { type: 'button', class: 'btn btn--ghost' }, 'Manter assim');
+    const panel = h(
+      'section',
+      { class: 'panel guest-note motion-note' },
+      h(
+        'div',
+        {},
+        h('strong', {}, 'Suas animações estão reduzidas'),
+        h('p', {}, byDevice ? 'O seu aparelho pede menos movimento, por isso as cartas não voam.' : 'A opção de animações reduzidas está ligada nesta conta, por isso as cartas não voam.'),
+      ),
+      h('div', { class: 'motion-note__actions' }, keep, full),
+    );
+    full.addEventListener('click', () => {
+      App.saveSettings({ ...App.state.settings, reducedMotion: false, fullMotion: true });
+      panel.remove();
+      App.toast('Animações completas ligadas.', { variant: 'stay' });
+    });
+    keep.addEventListener('click', () => {
+      F7.storage.save('motionNotice', true);
+      panel.remove();
+    });
+    return panel;
+  }
+
   async function home() {
     const stale = App.guard();
     const { profile, stats, activeRoom, level } = await App.refreshMe();
@@ -352,6 +381,7 @@
             ),
           ),
         ),
+        motionNotice(),
         activeRoom
           ? h(
               'section',
