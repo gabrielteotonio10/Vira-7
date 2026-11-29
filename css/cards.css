@@ -30,12 +30,6 @@
 .card__inner {
   position: absolute;
   inset: 0;
-  transform-style: preserve-3d;
-  transition: transform 520ms var(--ease-out);
-}
-
-.card.is-face-down .card__inner {
-  transform: rotateY(180deg);
 }
 
 .card__face {
@@ -44,9 +38,19 @@
   border: var(--bw) solid var(--card-ink);
   border-radius: calc(var(--w) * 0.15);
   box-shadow: 0 max(2px, calc(var(--w) * 0.045)) 0 var(--card-ink);
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   overflow: hidden;
+}
+
+/* Qual face aparece: decidido por opacidade, sem 3D. `backface-visibility` e `preserve-3d`
+   são desenhados de um jeito em cada navegador (no WebKit o verso cobria a frente); assim a
+   carta é igual em qualquer aparelho. A virada no ar fica em js/fx/effects.js (flyCard). */
+.card__back,
+.card.is-face-down .card__front {
+  opacity: 0;
+}
+
+.card.is-face-down .card__back {
+  opacity: 1;
 }
 
 /* ---------------------------------------------------------------------------
@@ -290,7 +294,6 @@
 .card__back {
   display: grid;
   place-items: center;
-  transform: rotateY(180deg);
   background-color: var(--red);
   background-image: repeating-linear-gradient(
     45deg,

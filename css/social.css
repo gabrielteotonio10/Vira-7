@@ -211,10 +211,6 @@
   100% { opacity: 0; transform: translate(-50%, -90px) scale(1); }
 }
 
-.reduced-motion .chat-float {
-  animation: none;
-}
-
 /* ---- Espectadores ---- */
 .spectate-note {
   display: flex;
@@ -866,10 +862,6 @@
   to {
     transform: scale(1.04);
   }
-}
-
-.reduced-motion .action-stay.is-armed {
-  animation: none;
 }
 
 .motion-note__actions {

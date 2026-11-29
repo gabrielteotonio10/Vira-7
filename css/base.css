@@ -126,15 +126,3 @@ svg {
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-
-/* Menos movimento: ligado pelos Ajustes ou pelo aparelho (quando a pessoa não escolheu o contrário).
-   Uma classe só, aplicada por App.applySettings. */
-.reduced-motion *,
-.reduced-motion *::before,
-.reduced-motion *::after {
-  animation-duration: 1ms !important;
-  animation-delay: 0ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important;
-  transition-delay: 0ms !important;
-}
