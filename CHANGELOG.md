@@ -5,6 +5,21 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+## [2.2.2] - 2026-11-29
+
+> Sem migration nova.
+
+### Corrigido
+
+- **A animação é a mesma em qualquer aparelho**: a preferência "reduzir movimento" do sistema (comum no iPhone e no Mac) fazia a carta só aparecer devagar em vez de sair do monte voando. Agora ela é ignorada pelo jogo.
+- **Virada da carta no Safari**: no WebKit o verso cobria a frente. A virada agora é feita sem 3D (escala e troca de face no meio do giro) e as cartas paradas escolhem a face por opacidade, iguais em todos os navegadores.
+- **Tema escuro**: interruptores desligados ficavam invisíveis; botões desativados viravam um bloco claro (e "Parar" desativado sumia, branco sobre claro); o jogador "pronto" na sala virava um bloco verde-claro com o texto apagado; a mesa tinha barras claras no meio do resto escuro. Agora: cores mais escuras e coerentes, contornos suaves, selos escuros, barra de cima e doca da mesa no tema escuro.
+- **Ranking**: a aba escolhida (Geral, Só amigos, Vitórias…) não aparecia marcada, nos dois temas.
+
+### Alterado
+
+- Em Ajustes, "Animações" virou **Efeitos: Completos ou Leves**. "Leves" só tira faíscas, confetes, clarões e tremidas; as cartas voam igual.
+
 ## [2.2.1] - 2026-11-29
 
 > Sem migration nova.
