@@ -91,6 +91,16 @@ def achievements(stats: dict) -> dict:
     return {"items": items, "unlocked": len(unlocked), "title": unlocked[-1]["title"] if unlocked else None}
 
 
+def level_for(stats: dict) -> dict:
+    """Nível do jogador, a partir das estatísticas já serializadas: XP por jogar, vencer,
+    fazer Vira 7 e pontuar. Cada nível pede 100 XP a mais que o anterior."""
+    xp = stats["gamesPlayed"] * 20 + stats["wins"] * 30 + stats["flip7Count"] * 15 + stats["totalPoints"] // 20
+    level = 1
+    while xp >= 50 * level * (level + 1):
+        level += 1
+    return {"level": level, "xp": xp, "intoLevel": xp - 50 * (level - 1) * level, "levelSize": 100 * level}
+
+
 def serialize_stats(stats: dict) -> dict:
     played = stats["games_played"]
     return {
@@ -156,6 +166,7 @@ async def me(store, user) -> dict:
         "profile": serialize_profile(profile),
         "stats": stats,
         "achievements": achievements(stats),
+        "level": level_for(stats),
         "settings": clean_settings(await store.get_settings(user.id)),
         "activeRoom": rooms.serialize_room(membership["room"]) if membership else None,
     }
@@ -210,6 +221,7 @@ async def public_profile(store, username: str, viewer_id: str | None = None) -> 
         "profile": serialize_profile(profile),
         "stats": stats,
         "achievements": achievements(stats),
+        "level": level_for(stats),
         "recentMatches": [serialize_match(row) for row in recent],
     }
 

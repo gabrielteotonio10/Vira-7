@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 import uuid
 from pathlib import Path
 
@@ -141,6 +142,12 @@ def main() -> int:
                 else:
                     body = {"type": "hit" if step % 3 else "stay", "token": awaiting["token"]}
                 response = actor.api("POST", f"/games/{game_id}/actions", body)
+                # Com SYNC_GATE ligado o servidor espera as animações: aguarda e tenta de novo.
+                # (Suba a API com SYNC_GATE=false para o teste terminar rápido.)
+                if response.status_code == 409 and "TOO_EARLY" in response.text:
+                    ready = actor.api("GET", f"/games/{game_id}").json()["state"].get("readyAt") or 0
+                    time.sleep(min(60, max(0.5, ready / 1000 - time.time())))
+                    response = actor.api("POST", f"/games/{game_id}/actions", body)
                 if response.status_code != 200:
                     check(False, f"jogada recusada inesperadamente: {response.text[:120]}")
                     break

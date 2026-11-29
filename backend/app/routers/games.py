@@ -41,13 +41,14 @@ async def get_events(
 
 @router.post("/{game_id}/actions")
 async def post_action(
-    game_id: str, body: Action, user: AuthUser = Depends(current_user), store=Depends(get_store)
+    game_id: str, body: Action, request: Request, user: AuthUser = Depends(current_user), store=Depends(get_store)
 ) -> dict:
+    sync = request.app.state.settings.sync_gate
     if body.type == "target":
         if body.target is None:
             raise ApiError(422, "VALIDATION_ERROR", "Informe o jogador escolhido.")
-        return await games.act(store, game_id, user.id, "target", body.target, body.token)
-    return await games.act(store, game_id, user.id, "move", body.type, body.token)
+        return await games.act(store, game_id, user.id, "target", body.target, body.token, sync=sync)
+    return await games.act(store, game_id, user.id, "move", body.type, body.token, sync=sync)
 
 
 @router.post("/{game_id}/tick")

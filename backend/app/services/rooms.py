@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from ..config import AVATARS, BOT_NAMES, SEAT_COLORS
 from ..errors import ApiError, StoreError, from_store
-from ..game import GameSession
+from ..game import GameSession, timeline
 from ..game import constants as C
 from . import chat, games
 
@@ -139,8 +139,31 @@ def _require_lobby(room: dict) -> None:
         raise ApiError(409, "ROOM_NOT_OPEN", "A partida já começou.")
 
 
+async def _release_previous(store, user_id: str, target_id: str | None = None, *, leave_current: bool = False) -> None:
+    """Antes de entrar em outra sala: sai da atual quando isso não atrapalha ninguém (sozinho
+    no lobby) ou quando a pessoa confirmou. Senão, devolve ALREADY_IN_ROOM dizendo qual é a
+    sala atual, para a tela perguntar o que fazer. Nunca manda ninguém para a sala antiga."""
+    membership = await store.active_membership(user_id)
+    if not membership or membership["room"]["id"] == target_id:
+        return
+    current = membership["room"]
+    players = await store.list_players(current["id"])
+    others = sum(1 for p in players if not p["is_bot"] and p["user_id"] != user_id)
+    harmless = current["status"] == "lobby" and not others and not await store.list_spectators(current["id"])
+    if not (harmless or leave_current):
+        raise ApiError(
+            409, "ALREADY_IN_ROOM", "Você ainda está em outra sala.",
+            details={"room": {
+                "code": current["code"], "name": current["name"], "status": current["status"],
+                "isHost": current["host_id"] == user_id, "others": others,
+            }},
+        )
+    await leave(store, user_id, current["code"])
+
+
 async def create(store, user_id: str, data: dict) -> dict:
     _check_team_size(bool(data.get("team_mode")), data["max_players"])
+    await _release_previous(store, user_id, leave_current=bool(data.get("leave_current")))
     await store.remove_spectator(user_id)
     profile = await store.get_profile(user_id)
     name = (data.get("name") or "").strip() or f"Sala de {profile['username']}"
@@ -160,11 +183,15 @@ async def create(store, user_id: str, data: dict) -> dict:
     return await detail(store, room, user_id)
 
 
-async def quick_match(store, user_id: str) -> dict:
+async def quick_match(store, user_id: str, *, leave_current: bool = False) -> dict:
     """Partida rápida: entra na sala pública rápida mais antiga com vaga, ou cria uma."""
     current = await store.active_membership(user_id)
     if current:
-        return await detail(store, current["room"], user_id)
+        room = current["room"]
+        # Já está esperando numa partida rápida: continua nela.
+        if room["mode"] == "quick" and room["status"] == "lobby":
+            return await detail(store, room, user_id)
+        await _release_previous(store, user_id, leave_current=leave_current)
     await store.remove_spectator(user_id)
     for _ in range(3):
         room = await store.find_quick_room()
@@ -182,13 +209,17 @@ async def quick_match(store, user_id: str) -> dict:
     )
 
 
-async def join(store, user_id: str, code: str) -> dict:
+async def join(store, user_id: str, code: str, *, leave_current: bool = False) -> dict:
     room = await store.get_room_by_code(normalize_code(code))
     if not room:
         raise ApiError(404, "ROOM_NOT_FOUND", "Sala não encontrada. Confira o código.")
     spectating = await store.spectator_membership(user_id)
     if spectating and spectating["room"]["id"] == room["id"]:
         return await detail(store, room, user_id)
+    # Sala fechada: recusa antes de mexer na sala em que a pessoa está.
+    if room["status"] not in ("lobby", "playing"):
+        raise from_store(StoreError("ROOM_NOT_OPEN"))
+    await _release_previous(store, user_id, room["id"], leave_current=leave_current)
     await store.remove_spectator(user_id)
     try:
         await store.join_room(room["id"], user_id)
@@ -408,7 +439,8 @@ async def _start(store, room: dict, players: list[dict]) -> str:
         deck_version=room.get("deck_version") or 2,
     )
     events = session.drain_events()
-    args = games.finalize(session, events)
+    # Folga maior no começo: cada tela ainda precisa abrir a mesa.
+    args = games.finalize(session, events, lead_ms=timeline.START_LEAD_MS)
     game_id = await store.start_game(
         room["id"], [p["id"] for p in players], args["public_state"], args["secret"], args["events"],
         args["awaiting_user_id"], args["deadline"],
@@ -442,12 +474,18 @@ async def read_chat(store, user_id: str, code: str, after: int) -> dict:
 PUBLIC_ROOMS_SHOWN = 10
 
 
-async def public_rooms(store) -> list[dict]:
+async def public_rooms(store, keep: tuple[str, ...] = ()) -> list[dict]:
     """Até 10 salas públicas abertas, sorteadas: ninguém vê "todas" e as salas
-    se espalham melhor entre quem procura. Salas com vaga vêm antes das cheias."""
+    se espalham melhor entre quem procura. Salas com vaga vêm antes das cheias.
+
+    `keep` são os códigos que a tela já mostra: enquanto abertas, elas continuam na resposta
+    e na mesma ordem, para ninguém tocar em uma sala e cair em outra."""
     candidates = await store.list_public_rooms(limit=60)
     random.shuffle(candidates)
     candidates.sort(key=lambda room: room["player_count"] >= room["max_players"])
+    if keep:
+        order = {code: index for index, code in enumerate(keep)}
+        candidates.sort(key=lambda room: order.get(room["code"], len(order)))  # ordenação estável
     return [
         {
             **serialize_room(room),

@@ -159,7 +159,8 @@ def test_prazo_do_turno_vencido_faz_o_servidor_jogar(table, store, settings):
     late = players[1].post(f"/games/{game_id}/tick").json()
     assert late["applied"] is True
     assert late["events"][0]["type"] == "autoPlay"
-    assert late["events"][0]["payload"] == {"player": waiting["seat"], "kind": waiting["kind"], "reason": "timeout"}
+    payload = late["events"][0]["payload"]
+    assert {**payload, "at": 0} == {"player": waiting["seat"], "kind": waiting["kind"], "reason": "timeout", "at": 0}
     assert state_of(players[0], game_id)["awaiting"]["token"] > waiting["token"], "o jogo andou para a decisão seguinte"
 
 

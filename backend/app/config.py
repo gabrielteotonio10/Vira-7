@@ -67,6 +67,8 @@ class Settings:
     #: Entrar como convidado (login anônimo) e entrar com Google: precisam estar ligados no Supabase.
     guest_login: bool = False
     google_login: bool = False
+    #: Recusa jogadas enviadas antes de as animações terminarem (desligado só nos testes).
+    sync_gate: bool = True
     environment: str = "development"
 
     @property
@@ -95,6 +97,7 @@ class Settings:
             prune_games_days=int(os.environ.get("PRUNE_GAMES_DAYS", "7")),
             guest_login=_flag("GUEST_LOGIN", False),
             google_login=_flag("GOOGLE_LOGIN", False),
+            sync_gate=_flag("SYNC_GATE", True),
             environment=os.environ.get("APP_ENV", "development"),
         )
         settings.validate()

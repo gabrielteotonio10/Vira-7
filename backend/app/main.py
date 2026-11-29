@@ -18,11 +18,12 @@ import httpx
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, errors
 from .auth import TokenVerifier
+from .build import build_id, stamp_page
 from .config import PROJECT_DIR, Settings
 from .ratelimit import RateLimiter, client_ip, too_many
 from .routers import account, dev, friends, games, meta, rooms
@@ -108,6 +109,9 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
         redoc_url=None,
     )
     app.state.settings = settings
+    app.state.build = (
+        build_id(PROJECT_DIR) if settings.serve_frontend and (PROJECT_DIR / "index.html").exists() else None
+    )
     app.state.limiter = RateLimiter(enabled=settings.rate_limit_enabled)
     errors.install(app)
 
@@ -169,9 +173,9 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
 
         # App instalável: o service worker precisa estar na raiz para controlar o site todo.
         @app.api_route("/sw.js", methods=["GET", "HEAD"], include_in_schema=False)
-        async def service_worker() -> FileResponse:
-            return FileResponse(
-                PROJECT_DIR / "sw.js", media_type="text/javascript",
+        async def service_worker() -> Response:
+            return Response(
+                worker, media_type="text/javascript",
                 headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
             )
 
@@ -182,7 +186,8 @@ def create_app(settings: Settings | None = None, store=None) -> FastAPI:
                 headers={"Cache-Control": "no-cache"},
             )
 
-        template = (PROJECT_DIR / "index.html").read_text(encoding="utf-8")
+        template = stamp_page((PROJECT_DIR / "index.html").read_text(encoding="utf-8"), app.state.build)
+        worker = (PROJECT_DIR / "sw.js").read_text(encoding="utf-8").replace("__BUILD__", app.state.build)
 
         @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
         async def index(request: Request) -> HTMLResponse:

@@ -3,7 +3,7 @@
 import json
 import random
 
-from app.game import GameSession
+from app.game import GameSession, timeline
 
 from . import helpers as c
 from .helpers import bots, humans, types
@@ -135,9 +135,15 @@ def test_partida_e_abandonada_quando_nao_sobra_nenhuma_pessoa():
 def test_prazo_do_turno_considera_o_tempo_das_animacoes():
     session = GameSession.create(humans("A", "B"), base_seed=2)
     events = session.drain_events()
-    ms = GameSession.presentation_ms(events)
-    assert ms >= 1500 + 2 * 950  # anúncio da rodada + duas cartas distribuídas
-    assert GameSession.presentation_ms([{"type": "roundEnd"}] * 50) == 45_000
+    ready = timeline.schedule(events, now_ms=10_000, lead_ms=500)
+    assert events[0]["payload"]["at"] == 10_500
+    assert ready - 10_500 >= 1450 + 2 * 1200  # anúncio da rodada + duas cartas distribuídas
+    stamps = [event["payload"]["at"] for event in events]
+    assert stamps == sorted(stamps)
+    # Um lote novo nunca começa antes de o anterior terminar de aparecer.
+    more = [{"type": "cardDrawn", "payload": {}}]
+    assert timeline.schedule(more, now_ms=10_100, ready_at=ready) == ready + 1200
+    assert more[0]["payload"]["at"] == ready
 
 
 def test_partida_salva_antes_das_penalidades_continua_com_94_cartas(monkeypatch):

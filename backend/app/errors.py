@@ -16,12 +16,16 @@ log = logging.getLogger("vira7")
 
 
 class ApiError(Exception):
-    def __init__(self, status: int, code: str, message: str, headers: dict[str, str] | None = None) -> None:
+    def __init__(
+        self, status: int, code: str, message: str, headers: dict[str, str] | None = None, details: dict | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
         self.headers = headers
+        #: Dados extras para a tela decidir o que oferecer (ex.: qual é a sala atual).
+        self.details = details
 
 
 class StoreError(Exception):
@@ -48,14 +52,19 @@ def from_store(error: StoreError) -> ApiError:
     return ApiError(status, error.code, message)
 
 
-def _body(code: str, message: str) -> dict:
-    return {"error": {"code": code, "message": message}}
+def _body(code: str, message: str, details: dict | None = None) -> dict:
+    error = {"code": code, "message": message}
+    if details:
+        error["details"] = details
+    return {"error": error}
 
 
 def install(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, error: ApiError):
-        return JSONResponse(_body(error.code, error.message), status_code=error.status, headers=error.headers)
+        return JSONResponse(
+            _body(error.code, error.message, error.details), status_code=error.status, headers=error.headers
+        )
 
     @app.exception_handler(StoreError)
     async def store_error(_: Request, error: StoreError):

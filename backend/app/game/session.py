@@ -24,30 +24,6 @@ from .engine import Player, RoundEngine
 
 _START = object()
 
-#: Tempo aproximado (ms) que o cliente leva para animar cada evento. O servidor soma
-#: esses tempos ao prazo do turno, para o relógio só "valer" quando a jogada já apareceu.
-PRESENTATION_MS: dict[str, int] = {
-    "reshuffle": 1000,
-    "roundStart": 1500,
-    "cardDrawn": 950,
-    "bust": 1500,
-    "secondChanceUsed": 1400,
-    "secondChanceGiven": 850,
-    "cardDiscarded": 600,
-    "actionPlayed": 750,
-    "freeze": 1500,
-    "flipThreeStart": 1500,
-    "flipThreeEnd": 300,
-    "flip7": 2600,
-    "stay": 500,
-    "turnEnd": 150,
-    "roundEnd": 9000,
-    "roundCleanup": 1300,
-    "tieBreak": 1800,
-}
-MAX_PRESENTATION_MS = 45_000
-
-
 class InvalidAction(Exception):
     """Jogada recusada pelo servidor."""
 
@@ -200,11 +176,6 @@ class GameSession:
         if events:
             events[-1]["state"] = self.public_state()
         return events
-
-    @staticmethod
-    def presentation_ms(events: Iterable[dict]) -> int:
-        total = sum(PRESENTATION_MS.get(event["type"], 0) for event in events)
-        return min(total, MAX_PRESENTATION_MS)
 
     def results(self) -> list[dict]:
         """Resultado final por jogador (para o histórico e as estatísticas)."""

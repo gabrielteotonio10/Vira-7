@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 
 from ..errors import ApiError
-from ..game import GameSession, InvalidAction
+from ..game import GameSession, InvalidAction, timeline
 
 MAX_ATTEMPTS = 4
 CONFLICT = ApiError(409, "CONFLICT", "Outra jogada foi processada ao mesmo tempo. Tente de novo.")
@@ -28,14 +28,24 @@ def parse_time(value) -> datetime | None:
     return value if isinstance(value, datetime) else datetime.fromisoformat(str(value).replace("Z", "+00:00"))
 
 
-def finalize(session: GameSession, events: list[dict]) -> dict:
-    """Calcula o prazo do turno e monta os argumentos de gravação."""
+def now_ms() -> int:
+    return int(utcnow().timestamp() * 1000)
+
+
+def ready_at_of(game: dict | None) -> int | None:
+    return ((game or {}).get("public_state") or {}).get("readyAt")
+
+
+def finalize(session: GameSession, events: list[dict], *, ready_at: int | None = None, lead_ms: int = timeline.LEAD_MS) -> dict:
+    """Agenda os eventos na linha do tempo, calcula o prazo do turno e monta a gravação."""
     public_state = session.public_state()
+    ready = timeline.schedule(events, now_ms(), ready_at, lead_ms)
+    public_state["readyAt"] = ready
     deadline = None
     turn_seconds = session.data["turnSeconds"]
     if session.awaiting and turn_seconds > 0:
-        allowance = GameSession.presentation_ms(events) / 1000
-        deadline = (utcnow() + timedelta(seconds=turn_seconds + allowance)).isoformat()
+        # O relógio só começa a valer quando a jogada acabou de aparecer nas telas.
+        deadline = datetime.fromtimestamp(ready / 1000 + turn_seconds, timezone.utc).isoformat()
     public_state["deadline"] = deadline
     if events:
         events[-1]["state"] = public_state
@@ -73,7 +83,7 @@ async def _mutate(store, game_id: str, change) -> list[dict]:
         if change(session, game) is False:
             return []
         events = session.drain_events()
-        args = finalize(session, events)
+        args = finalize(session, events, ready_at=ready_at_of(game))
         if await store.commit_game(game_id, game["version"], **args):
             return public_events(events, game_id)
     raise CONFLICT
@@ -122,13 +132,20 @@ async def events_after(store, game_id: str, user_id: str, after: int) -> dict:
     }
 
 
-async def act(store, game_id: str, user_id: str, kind: str, value, token: int | None) -> dict:
+#: Tolerância para pequenas diferenças de relógio entre o aparelho e o servidor.
+EARLY_TOLERANCE_MS = 1500
+
+
+async def act(store, game_id: str, user_id: str, kind: str, value, token: int | None, *, sync: bool = True) -> dict:
     """Jogada de uma pessoa: virar, parar ou escolher o alvo de uma carta de ação."""
 
     def change(session: GameSession, game: dict):
         seat = session.seat_of(user_id)
         if seat is None or seat in session.data["absent"]:
             raise ApiError(403, "NOT_IN_GAME", "Você não participa desta partida.")
+        ready = ready_at_of(game)
+        if sync and ready and now_ms() < ready - EARLY_TOLERANCE_MS:
+            raise ApiError(409, "TOO_EARLY", "Espere a animação terminar para jogar.")
         try:
             session.submit(seat, kind, value, token=token)
         except InvalidAction as error:
@@ -176,7 +193,7 @@ async def tick(store, game_id: str, grace_seconds: int, *, by_user: str | None =
             return {"events": [], "applied": False}
         session.auto_play(reason["value"])
         events = session.drain_events()
-        if await store.commit_game(game_id, game["version"], **finalize(session, events)):
+        if await store.commit_game(game_id, game["version"], **finalize(session, events, ready_at=ready_at_of(game))):
             return {"events": public_events(events, game_id), "applied": True}
     return {"events": [], "applied": False}
 
