@@ -5,7 +5,29 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
-> Versão 2.1.0 em preparação. Aplique as migrations `0009` e `0010` antes de publicar.
+## [2.2.0] - 2026-11-28
+
+> Sem migration nova.
+
+### Corrigido
+
+- **Entrar em uma sala e cair em outra**: a lista de salas públicas não se reembaralha mais enquanto está aberta; uma tela que você já deixou não desenha por cima da nova; e entrar, criar ou "Partida rápida" nunca levam de volta para a sala antiga (se você ainda está em outra, o jogo pergunta o que fazer).
+- **Animações diferentes entre jogadores**: o online usa um ritmo único (a velocidade pessoal saiu dos Ajustes), os arquivos ganham versão no endereço e a página aberta se atualiza sozinha após uma publicação.
+- **Ações antes da hora**: cada evento tem horário marcado pelo servidor, todas as telas o mostram juntas e ninguém joga antes de a mesa terminar.
+- Preferências de uma conta não são mais aplicadas a outra no mesmo aparelho.
+- Amigos: o botão "Convidar para minha sala" dava erro ao ser tocado.
+- Quem abria um link de convite sem estar logado perdia a sala depois de entrar.
+- "Confirmar antes de parar" era uma preferência guardada sem efeito; agora funciona e tem opção nos Ajustes.
+
+### Adicionado
+
+- Nível e XP no início e no perfil.
+- Silenciar um jogador (ou todas as mensagens) no chat rápido.
+- Tela sempre ligada durante a partida, aviso antes de fechar a página no meio do jogo e ressincronização quando a internet volta.
+- Configuração do Claude Code (`CLAUDE.md`, `.claude/`: permissões, verificação de sintaxe, regras e skills) e `backend/scripts/dev_local.py` para testar sem tocar no Supabase.
+- Variável `SYNC_GATE` (padrão `true`).
+
+## [2.1.0] - 2026-11-20
 
 ### Adicionado
 

@@ -107,6 +107,17 @@ O lobby usa o mesmo canal: mudanças em `rooms` e `room_players` avisam a tela p
 - **Conquistas**: calculadas a partir das estatísticas (`services/profiles.ACHIEVEMENTS`), sem tabela nova. Os prêmios do fim da partida são calculados no cliente com o que a mesa mostrou.
 - **Frontend sem CDN**: fontes (`assets/fonts`) e `supabase-js` (`assets/vendor`) são servidos pela própria API, e a CSP não libera domínios externos.
 
+## Sincronia das telas (2.2)
+
+- `games.finalize` agenda cada lote com `game/timeline.schedule`: `payload.at` (ms) em cada evento e `readyAt` no estado. Um lote novo nunca começa antes do `readyAt` anterior; o prazo do turno conta a partir dele.
+- O cliente (`js/online/online-match.js`) espera o horário de cada evento, anima, e só habilita os botões depois de `readyAt`. Atrasados aceleram (`F7.Timeline.speedFor`). O relógio é acertado pelo `serverTime` da resposta mais rápida.
+- Jogada enviada antes da hora recebe `TOO_EARLY` (`SYNC_GATE`).
+- `app/build.py` calcula a versão dos arquivos: vai em `?v=` nos scripts e estilos, no nome do cache do service worker e em `/api/config`; `js/app/update.js` recarrega a página quando muda (nunca no meio de uma partida).
+
+## Entrada em salas
+
+`services/rooms._release_previous` sai sozinho da sala antiga só quando ninguém é afetado (sozinho no lobby). Nos outros casos a API responde `ALREADY_IN_ROOM` com os dados da sala atual e a tela pergunta (`F7.Screens.withRoomSwitch`).
+
 ## Frontend: preferências, idiomas e app instalável
 
 - `js/app/theme.js` marca `<html>` com `data-theme`, `data-table`, `data-back` e `data-cb` (veja `css/themes.css`). A escolha também fica no `localStorage` para valer antes do login.

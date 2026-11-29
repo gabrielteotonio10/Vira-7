@@ -114,6 +114,7 @@ python scripts/smoke_online.py
 | `TRUST_PROXY` | não | `false` (padrão). Ligue só atrás de um proxy/CDN confiável: o limite usa o IP de `X-Forwarded-For`. |
 | `TRUSTED_PROXY_HOPS` | não | Quantos proxies confiáveis ficam na frente da API (padrão 2). O IP é contado a partir da direita do `X-Forwarded-For`, então um cabeçalho forjado pelo cliente é ignorado. |
 | `HOST_AWAY_SECONDS` | não | Anfitrião do lobby sem sinal por este tempo passa a sala para outra pessoa (padrão 60; 0 desliga). |
+| `SYNC_GATE` | não | `true` (padrão): recusa jogadas antes de as animações terminarem em todas as telas. |
 | `PRUNE_GAMES_DAYS` | não | Apaga eventos e segredos de partidas terminadas há mais de N dias (padrão 7; 0 desliga). |
 | `GUEST_LOGIN` | não | `true` mostra "Entrar como convidado". Ligue antes em Supabase → Authentication → *Allow anonymous sign-ins*. |
 | `GOOGLE_LOGIN` | não | `true` mostra "Entrar com Google". Configure antes o provedor Google no painel do Supabase. |
@@ -121,6 +122,12 @@ python scripts/smoke_online.py
 O `.env` está no `.gitignore`. A chave `service_role` e o segredo do JWT nunca são enviados ao navegador: o frontend recebe apenas a URL e a chave pública, por `/api/config`.
 
 ### Sem Supabase (só para desenvolver)
+
+Atalho que nunca toca no banco real, mesmo com o `.env` preenchido (porta 8010):
+
+```bash
+backend/.venv/Scripts/python.exe backend/scripts/dev_local.py
+```
 
 Se `SUPABASE_URL` estiver vazio, a API sobe em **modo de desenvolvimento local**: mesma API e mesmas regras, mas com banco em memória e login local (os dados somem ao reiniciar; não há e-mail de recuperação). Cada aba do navegador vira um jogador, o que facilita testar uma partida sozinho. Esse modo é recusado com `APP_ENV=production`.
 
@@ -180,6 +187,10 @@ npm run test:api       # motor Python, API, autenticação, limite de requisiç�
 ```
 
 A arquitetura completa — fluxo de uma jogada, tempo real, concorrência e segurança — está em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+
+## Desenvolvimento com Claude Code
+
+[`CLAUDE.md`](CLAUDE.md) resume as regras do projeto. Em `.claude/` ficam as permissões (sem ler o `.env`, sem commit ou push automáticos), a verificação de sintaxe após cada edição, regras por pasta e as skills `rodar-local`, `testar`, `traduzir`, `migrar-banco`, `roteiro-git` e `sincronia-online`.
 
 ## Créditos
 
